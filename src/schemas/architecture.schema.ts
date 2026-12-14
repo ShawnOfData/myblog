@@ -18,10 +18,26 @@ export const InterviewQASchema = z.object({
   answer: z.string().min(1),
 });
 
+export const ArchitectureInsightSchema = z.object({
+  id: z.string().min(1),
+  badge: z.string().min(1),
+  badgeTone: z.enum(["emerald", "amber", "violet", "blue", "rose"]),
+  moduleLabel: z.string().min(1),
+  title: z.string().min(1),
+  description: z.string().min(1),
+  targetMacroId: z.string().min(1),
+  targetSubId: z.string().optional(),
+  relatedEdgeIds: z.array(z.string().min(1)).optional(),
+});
+
 export const MacroModuleSchema = z.object({
   id: z.string().min(1),
   order: z.number().int().positive(),
   code: z.string().min(1), // e.g. "01"
+  gradeBadge: z.string().min(1), // e.g. "A+ · 核心" or "MRR 0.596"
+  figurineKind: z.enum(["console", "chart", "clipboard", "vault", "analytics"]),
+  zoneFill: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+  zoneBorder: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
   name: z.string().min(1),
   subtitle: z.string().min(1),
   accentColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
@@ -85,8 +101,11 @@ export const ArchitectureSpecSchema = z.object({
   macroModules: z.array(MacroModuleSchema).min(2),
   edges: z.array(MacroEdgeSchema).min(1),
   scenarios: z.array(FlowScenarioSchema).min(1),
+  insights: z.array(ArchitectureInsightSchema).min(1),
   benchmarks: z.array(BenchmarkRowSchema),
 });
+
+export type ArchitectureInsightSpec = z.infer<typeof ArchitectureInsightSchema>;
 
 export type SubModuleSpec = z.infer<typeof SubModuleSchema>;
 export type MacroModuleSpec = z.infer<typeof MacroModuleSchema>;

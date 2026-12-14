@@ -7,19 +7,23 @@ export interface ArchViewerState {
   viewMode: ArchViewMode;
   expandedMacroId: string | null;
   selectedSubId: string | null;
+  activeInsightId: string | null;
   hoveredId: string | null;
   activeScenarioId: string | null;
   currentStepIndex: number;
   isPlaying: boolean;
+  showZones: boolean;
 
   setViewMode: (mode: ArchViewMode) => void;
   focusMacro: (macroId: string | null) => void;
   selectSubModule: (macroId: string, subId: string | null) => void;
+  selectInsight: (spec: ArchitectureSpec, insightId: string | null) => void;
   setHovered: (id: string | null) => void;
   startScenario: (scenarioId: string | null) => void;
   nextStep: (spec: ArchitectureSpec) => void;
   prevStep: () => void;
   setPlaying: (playing: boolean) => void;
+  toggleZones: () => void;
   resetOverview: () => void;
   applyDeepLink: (
     spec: ArchitectureSpec,
@@ -32,10 +36,12 @@ export const useArchStore = create<ArchViewerState>((set, get) => ({
   viewMode: "3d",
   expandedMacroId: null,
   selectedSubId: null,
+  activeInsightId: null,
   hoveredId: null,
   activeScenarioId: null,
   currentStepIndex: 0,
   isPlaying: false,
+  showZones: true,
 
   setViewMode: (mode) => set({ viewMode: mode }),
 
@@ -45,12 +51,14 @@ export const useArchStore = create<ArchViewerState>((set, get) => ({
         return {
           expandedMacroId: null,
           selectedSubId: null,
+          activeInsightId: null,
         };
       }
       const isSame = state.expandedMacroId === macroId;
       return {
         expandedMacroId: macroId,
         selectedSubId: isSame ? state.selectedSubId : null,
+        activeInsightId: null,
         isPlaying: false,
       };
     }),
@@ -59,8 +67,25 @@ export const useArchStore = create<ArchViewerState>((set, get) => ({
     set({
       expandedMacroId: macroId,
       selectedSubId: subId,
+      activeInsightId: null,
       isPlaying: false,
     }),
+
+  selectInsight: (spec, insightId) => {
+    if (!insightId) {
+      set({ activeInsightId: null });
+      return;
+    }
+    const ins = spec.insights.find((i) => i.id === insightId);
+    if (!ins) return;
+    set({
+      activeInsightId: insightId,
+      expandedMacroId: ins.targetMacroId,
+      selectedSubId: ins.targetSubId ?? null,
+      activeScenarioId: null,
+      isPlaying: false,
+    });
+  },
 
   setHovered: (id) => set({ hoveredId: id }),
 
@@ -71,6 +96,7 @@ export const useArchStore = create<ArchViewerState>((set, get) => ({
       isPlaying: scenarioId !== null,
       expandedMacroId: null,
       selectedSubId: null,
+      activeInsightId: null,
     }),
 
   nextStep: (spec) => {
@@ -93,10 +119,13 @@ export const useArchStore = create<ArchViewerState>((set, get) => ({
 
   setPlaying: (playing) => set({ isPlaying: playing }),
 
+  toggleZones: () => set((state) => ({ showZones: !state.showZones })),
+
   resetOverview: () =>
     set({
       expandedMacroId: null,
       selectedSubId: null,
+      activeInsightId: null,
       activeScenarioId: null,
       currentStepIndex: 0,
       isPlaying: false,

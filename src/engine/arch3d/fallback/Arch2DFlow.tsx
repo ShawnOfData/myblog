@@ -48,53 +48,51 @@ export default function Arch2DFlow({ spec }: { spec: ArchitectureSpec }) {
           label: (
             <div className="text-left">
               <div className="flex items-center justify-between gap-2">
-                <span
-                  className="rounded px-1.5 py-0.5 font-mono text-[10px] font-bold text-white"
-                  style={{ backgroundColor: mod.accentColor }}
-                >
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-stone-700">
+                  <span
+                    className="h-1.5 w-1.5 rounded-full"
+                    style={{ backgroundColor: mod.accentColor }}
+                  />
+                  {mod.gradeBadge}
+                </span>
+                <span className="font-mono text-[10px] text-stone-400">
                   {mod.code}
                 </span>
-                <span className="text-[10px] text-slate-400">
-                  {isExpanded ? "已展开" : `${mod.subModules.length} 子模块`}
-                </span>
               </div>
-              <div className="mt-1 text-xs font-bold text-slate-900">
+              <div className="mt-1.5 text-xs font-bold text-stone-900">
                 {mod.name}
               </div>
-              <div className="mt-0.5 text-[11px] text-slate-500">
+              <div className="mt-0.5 text-[11px] text-stone-500">
                 {mod.subtitle}
-              </div>
-              <div className="mt-1.5 border-t border-slate-100 pt-1 text-[10px] font-medium text-blue-700">
-                {mod.headlineMetric}
               </div>
             </div>
           ),
         },
         style: {
-          width: 230,
-          borderRadius: 12,
+          width: 224,
+          borderRadius: 14,
           padding: "10px 12px",
-          background: "#FFFFFF",
+          background: mod.zoneFill,
           border:
             isExpanded || isStepActive
-              ? `2px solid ${mod.accentColor}`
-              : "1px solid #CBD5E1",
+              ? `2px solid ${mod.zoneBorder}`
+              : `1.5px dashed ${mod.zoneBorder}`,
           opacity: isDimmed ? 0.38 : 1,
           boxShadow:
             isExpanded || isStepActive
-              ? "0 8px 20px -6px rgba(15, 23, 42, 0.14)"
-              : "0 1px 3px rgba(15, 23, 42, 0.06)",
+              ? "0 8px 20px -6px rgba(24, 24, 20, 0.12)"
+              : "0 1px 2px rgba(24, 24, 20, 0.04)",
           cursor: "pointer",
         },
       });
 
       if (isExpanded) {
         mod.subModules.forEach((sub, idx) => {
-          const offsetX = (idx - (mod.subModules.length - 1) / 2) * 195;
+          const offsetX = (idx - (mod.subModules.length - 1) / 2) * 190;
           const subY =
-            mod.position2D[1] > 200
-              ? mod.position2D[1] + 150
-              : mod.position2D[1] - 135;
+            mod.position2D[1] > 220
+              ? mod.position2D[1] + 135
+              : mod.position2D[1] - 125;
           const subActive = selectedSubId === sub.id;
 
           outNodes.push({
@@ -103,14 +101,14 @@ export default function Arch2DFlow({ spec }: { spec: ArchitectureSpec }) {
             data: {
               label: (
                 <div className="text-left">
-                  <div className="text-[10px] font-semibold text-slate-400">
+                  <div className="text-[10px] font-semibold text-stone-400">
                     {sub.roleTag}
                   </div>
-                  <div className="text-[11px] font-bold text-slate-800">
+                  <div className="text-[11px] font-bold text-stone-800">
                     {sub.name}
                   </div>
                   {sub.metricBadge && (
-                    <div className="mt-0.5 text-[10px] text-blue-700">
+                    <div className="mt-0.5 text-[10px] font-medium text-emerald-700">
                       {sub.metricBadge}
                     </div>
                   )}
@@ -118,13 +116,13 @@ export default function Arch2DFlow({ spec }: { spec: ArchitectureSpec }) {
               ),
             },
             style: {
-              width: 180,
+              width: 178,
               borderRadius: 10,
               padding: "8px 10px",
-              background: subActive ? "#EFF6FF" : "#FFFFFF",
+              background: "#FFFFFF",
               border: subActive
                 ? `2px solid ${mod.accentColor}`
-                : "1px solid #94A3B8",
+                : "1px solid #D6D3CD",
               cursor: "pointer",
             },
           });
@@ -134,7 +132,7 @@ export default function Arch2DFlow({ spec }: { spec: ArchitectureSpec }) {
             source: mod.id,
             target: sub.id,
             animated: true,
-            style: { stroke: mod.accentColor, strokeWidth: 1.6 },
+            style: { stroke: mod.accentColor, strokeWidth: 1.5 },
           });
         });
       }
@@ -142,24 +140,35 @@ export default function Arch2DFlow({ spec }: { spec: ArchitectureSpec }) {
 
     for (const e of spec.edges) {
       const isActive = currentStep?.activeEdgeIds.includes(e.id) ?? false;
+      const stroke =
+        e.kind === "fallback"
+          ? "#EA580C"
+          : e.kind === "index"
+          ? "#2563EB"
+          : "#15803D";
       outEdges.push({
         id: e.id,
         source: e.from,
         target: e.to,
-        label: isActive ? e.label : undefined,
-        animated: isActive,
+        label: e.label,
+        animated: isActive || e.kind !== "primary",
         markerEnd: {
           type: MarkerType.ArrowClosed,
-          color: isActive ? "#2563EB" : "#94A3B8",
+          color: stroke,
         },
         style: {
-          stroke: isActive ? "#2563EB" : "#CBD5E1",
-          strokeWidth: isActive ? 2.4 : 1.4,
+          stroke,
+          strokeWidth: isActive ? 2.4 : 1.5,
+          opacity: currentStep && !isActive ? 0.25 : 0.88,
         },
         labelStyle: {
-          fill: "#1E293B",
+          fill: "#44403C",
           fontWeight: 600,
-          fontSize: 11,
+          fontSize: 10.5,
+        },
+        labelBgStyle: {
+          fill: "#FFFFFF",
+          fillOpacity: 0.95,
         },
       });
     }
@@ -168,12 +177,12 @@ export default function Arch2DFlow({ spec }: { spec: ArchitectureSpec }) {
   }, [spec, expandedMacroId, selectedSubId, currentStep]);
 
   return (
-    <div className="h-full w-full bg-slate-50">
+    <div className="h-full w-full bg-white">
       <ReactFlow
         nodes={nodes}
         edges={edges}
         fitView
-        fitViewOptions={{ padding: 0.22 }}
+        fitViewOptions={{ padding: 0.2 }}
         nodesDraggable={false}
         nodesConnectable={false}
         onPaneClick={() => focusMacro(null)}
@@ -191,7 +200,7 @@ export default function Arch2DFlow({ spec }: { spec: ArchitectureSpec }) {
           }
         }}
       >
-        <Background color="#E2E8F0" gap={20} />
+        <Background color="#EAE8E1" gap={22} />
         <Controls showInteractive={false} />
       </ReactFlow>
     </div>

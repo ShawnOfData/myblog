@@ -1,31 +1,32 @@
 "use client";
 
-import React, { useState } from "react";
-import { Download, CheckCircle2 } from "lucide-react";
+import React from "react";
+import { CheckCircle2, Download } from "lucide-react";
 import { candidateProfile, type RoleTrackKey } from "@/data/profile";
+import { useRoleStore } from "@/store/useRoleStore";
 
 const trackOrder: RoleTrackKey[] = ["ai_python", "java_fullstack", "qa_ops"];
 
 export default function ResumeHubPage() {
-  const [selected, setSelected] = useState<RoleTrackKey>("ai_python");
-  const track = candidateProfile.tracks[selected];
+  const { activeRole, setActiveRole } = useRoleStore();
+  const track = candidateProfile.tracks[activeRole];
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+    <div className="mx-auto max-w-[1260px] px-4 py-8 sm:px-6 sm:py-10">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900">
+          <h1 className="text-2xl font-extrabold tracking-tight text-stone-900">
             多岗位方向单页简历中心
           </h1>
-          <p className="mt-1 text-xs text-slate-600 sm:text-sm">
-            基于单一真实经历事实库生成的三大岗位方向单页 A4 简历，支持在线直接查阅或一键下载 PDF。
+          <p className="mt-1 text-xs text-stone-600 sm:text-sm">
+            基于单一真实经历事实库生成的三大岗位方向单页 A4 简历（与顶部视角同步），支持在线查阅或一键下载 PDF。
           </p>
         </div>
 
         <a
           href={track.resumePdfPath}
           download={track.resumeDownloadName}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-stone-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-stone-800"
         >
           <Download className="h-4 w-4" />
           下载《{track.resumeDownloadName}》
@@ -33,19 +34,19 @@ export default function ResumeHubPage() {
       </div>
 
       {/* Role Track Tabs */}
-      <div className="mt-6 flex flex-wrap gap-2">
+      <div className="mt-5 inline-flex flex-wrap gap-1.5 rounded-xl border border-[#E6E4DD] bg-white p-1.5">
         {trackOrder.map((key) => {
           const item = candidateProfile.tracks[key];
-          const active = selected === key;
+          const active = activeRole === key;
           return (
             <button
               key={key}
               type="button"
-              onClick={() => setSelected(key)}
-              className={`rounded-xl border px-4 py-2 text-xs font-semibold transition ${
+              onClick={() => setActiveRole(key)}
+              className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
                 active
-                  ? "border-slate-900 bg-slate-900 text-white shadow-sm"
-                  : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                  ? "bg-[#EAE6DD] text-stone-900"
+                  : "text-stone-600 hover:bg-[#FAF9F5] hover:text-stone-900"
               }`}
             >
               {item.label}
@@ -54,28 +55,27 @@ export default function ResumeHubPage() {
         })}
       </div>
 
-      <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Track Matching Highlights */}
+      <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-4">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-blue-600">
+          <div className="rounded-2xl border border-[#E6E4DD] bg-white p-5">
+            <div className="text-[10.5px] font-bold uppercase tracking-wider text-emerald-700">
               目标岗位定位
             </div>
-            <div className="mt-1 text-sm font-bold text-slate-900">
+            <div className="mt-1 text-sm font-bold text-stone-900">
               {track.targetRoles}
             </div>
-            <p className="mt-2 text-xs leading-relaxed text-slate-600">
+            <p className="mt-2 text-xs leading-relaxed text-stone-600">
               {track.tagline}
             </p>
 
-            <div className="mt-4 border-t border-slate-100 pt-3">
-              <div className="text-xs font-bold text-slate-900">
+            <div className="mt-4 border-t border-[#ECEAE3] pt-3.5">
+              <div className="text-xs font-bold text-stone-900">
                 该版本核心突出亮点
               </div>
-              <ul className="mt-2 space-y-2 text-xs text-slate-700">
+              <ul className="mt-2 space-y-2 text-xs text-stone-700">
                 {track.highlightedAchievements.map((ach) => (
                   <li key={ach} className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-700" />
                     <span className="leading-relaxed">{ach}</span>
                   </li>
                 ))}
@@ -84,8 +84,7 @@ export default function ResumeHubPage() {
           </div>
         </div>
 
-        {/* Embedded 1-Page PDF Preview */}
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:col-span-8">
+        <div className="overflow-hidden rounded-2xl border border-[#E6E4DD] bg-white shadow-xs lg:col-span-8">
           <iframe
             key={track.resumePdfPath}
             src={track.resumePdfPath}

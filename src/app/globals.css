@@ -5,11 +5,13 @@
 @layer base {
   html {
     scroll-behavior: smooth;
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: #f7f6f2;
+    color: #1c1917;
   }
 
   body {
-    @apply bg-slate-50 text-slate-900 antialiased selection:bg-blue-600 selection:text-white;
+    background-color: #f7f6f2;
+    color: #1c1917;
+    @apply antialiased selection:bg-emerald-700 selection:text-white;
   }
 }

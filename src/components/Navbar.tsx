@@ -1,20 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { useRoleStore } from "@/store/useRoleStore";
-import type { RoleTrackKey } from "@/data/profile";
 import CommandSearchModal, {
   type SearchablePostItem,
 } from "@/components/CommandSearchModal";
-
-const roleLabels: Record<RoleTrackKey, string> = {
-  ai_python: "AI Agent 面试官",
-  java_fullstack: "Java 全栈架构师",
-  qa_ops: "测开与交付主管",
-};
 
 const navLinks = [
   { href: "/", label: "概览" },
@@ -29,14 +22,13 @@ export default function Navbar({
   posts?: SearchablePostItem[];
 }) {
   const pathname = usePathname();
-  const { activeRole, setActiveRole, setSearchOpen } = useRoleStore();
-  const [roleMenuOpen, setRoleMenuOpen] = useState(false);
+  const { setSearchOpen } = useRoleStore();
 
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-[#E6E4DD] bg-[#F7F6F2]/95 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-[1260px] items-center justify-between gap-3 px-4 sm:px-6">
-          {/* Left Comper-inspired Isometric Cube Cluster Brand + Context Badge */}
+          {/* Left Brand + Minimalist Nav */}
           <div className="flex items-center gap-3">
             <Link
               href="/"
@@ -67,10 +59,9 @@ export default function Navbar({
             </Link>
 
             <span className="hidden rounded-lg border border-[#E5E2DA] bg-white px-2.5 py-1 text-xs font-medium text-stone-600 md:inline-flex">
-              2027 届求职作品集
+              全栈开发工程师
             </span>
 
-            {/* Editorial Navigation Pills */}
             <nav className="ml-1 flex items-center gap-1 text-xs sm:text-[13px]">
               {navLinks.map((link) => {
                 const isActive =
@@ -94,8 +85,8 @@ export default function Navbar({
             </nav>
           </div>
 
-          {/* Right: ⌘K Search + "View as: Interviewer Role" Pill + Green Avatar */}
-          <div className="flex items-center gap-2">
+          {/* Right: ⌘K Search + Avatar */}
+          <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
@@ -110,52 +101,9 @@ export default function Navbar({
               </kbd>
             </button>
 
-            {/* Comper "View as: CTO ▾" Analogue */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setRoleMenuOpen(!roleMenuOpen)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E2DA] bg-[#EFECE6]/80 px-2.5 py-1.5 text-xs font-medium text-stone-700 transition hover:bg-[#EAE6DD]"
-              >
-                <span className="hidden text-stone-500 sm:inline">视角:</span>
-                <span className="font-semibold text-stone-900">
-                  {roleLabels[activeRole]}
-                </span>
-                <ChevronDown className="h-3.5 w-3.5 text-stone-500" />
-              </button>
-
-              {roleMenuOpen && (
-                <div
-                  className="absolute right-0 mt-1.5 w-48 rounded-xl border border-[#E5E2DA] bg-white p-1.5 shadow-lg"
-                  onMouseLeave={() => setRoleMenuOpen(false)}
-                >
-                  {(Object.keys(roleLabels) as RoleTrackKey[]).map((key) => (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => {
-                        setActiveRole(key);
-                        setRoleMenuOpen(false);
-                      }}
-                      className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition ${
-                        activeRole === key
-                          ? "bg-[#EFECE6] font-bold text-stone-900"
-                          : "text-stone-600 hover:bg-[#FAF9F5]"
-                      }`}
-                    >
-                      <span>{roleLabels[key]}</span>
-                      {activeRole === key && (
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-700" />
-                      )}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
             <Link
               href="/resume"
-              title="查看刘朔多方向简历"
+              title="查看简历"
               className="flex h-8 w-8 items-center justify-center rounded-full bg-[#15803D] text-xs font-bold text-white shadow-xs transition hover:bg-[#166534]"
             >
               LS

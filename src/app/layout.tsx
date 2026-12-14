@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import Navbar from "@/components/Navbar";
+import LayoutShell from "@/components/LayoutShell";
 import { getAllPosts } from "@/lib/posts";
 
 export const metadata: Metadata = {
-  title: "刘朔 · 等轴测 3D 架构作品集与工程技术博客",
+  title: "刘朔 · 全屏 3D 等轴测工程群岛作品集",
   description:
-    "刘朔（2027届数据科学与大数据技术）个人求职作品集：等轴测 C4 三维软件架构看板、RAG/Agent 与 Java 全栈工程实践、深度技术复盘博客。",
+    "刘朔（全栈开发工程师 · 2027届）全屏等轴测 3D 作品集：个人主岛、AI 助教系统 3D C4 架构岛、7,000+ QPS 退役士兵管理平台岛与工程文献馆。",
 };
 
 export default function RootLayout({
@@ -22,19 +22,8 @@ export default function RootLayout({
 
   return (
     <html lang="zh-CN">
-      <body className="min-h-screen flex flex-col bg-[#F7F6F2] text-stone-900">
-        <Navbar posts={posts} />
-        <main className="flex-1">{children}</main>
-        <footer className="mt-12 border-t border-[#E6E4DD] bg-[#F7F6F2] py-6 text-xs text-stone-500">
-          <div className="mx-auto flex max-w-[1260px] flex-wrap items-center justify-between gap-4 px-4 sm:px-6">
-            <div>
-              © 2026 刘朔 · 河北地质大学 数据科学与大数据技术（2027 届 · GPA 专业前 10%）
-            </div>
-            <div>
-              意向方向：AI 应用 / Agent / Python · Java 全栈 · 测试开发与运维实施 ｜ 石家庄 · 北京 · 天津
-            </div>
-          </div>
-        </footer>
+      <body className="bg-[#F6F5F0] text-stone-900">
+        <LayoutShell posts={posts}>{children}</LayoutShell>
       </body>
     </html>
   );

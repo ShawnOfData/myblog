@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { validateArchitectureSpec } from "@/schemas/architecture.schema";
 import { mlTutorArchSpec } from "@/data/architectures/ml-tutor.arch";
+import { veteranPlatformArchSpec } from "@/data/architectures/veteran-platform.arch";
 
-describe("Two-Tier Progressive Architecture Schema & ML-Tutor Graph", () => {
-  it("validates ML-Tutor architecture spec with zero topological or spatial collisions", () => {
-    const result = validateArchitectureSpec(mlTutorArchSpec, 3.0, 1.2);
-    expect(result.issues).toEqual([]);
-    expect(result.valid).toBe(true);
+describe("Two-Tier Progressive Architecture Schema & Multi-Project Graphs", () => {
+  it("validates both ML-Tutor and Veteran Platform specs with zero collisions", () => {
+    for (const spec of [mlTutorArchSpec, veteranPlatformArchSpec]) {
+      const result = validateArchitectureSpec(spec, 3.0, 1.2);
+      expect(result.issues).toEqual([]);
+      expect(result.valid).toBe(true);
+    }
   });
 
   it("keeps default L0 overview concise (5 core macro modules) for instant visual clarity", () => {

@@ -35,6 +35,8 @@ jobs:
         run: npm test
 
       - name: Build static export (SSG)
+        env:
+          NEXT_PUBLIC_BASE_PATH: /myblog
         run: npm run build
 
       - name: Upload Pages artifact

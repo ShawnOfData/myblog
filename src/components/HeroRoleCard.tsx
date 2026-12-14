@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowUpRight, Download, Mail, MapPin } from "lucide-react";
-import { candidateProfile } from "@/data/profile";
+import { candidateProfile, withBasePath } from "@/data/profile";
 import { SpotlightCard } from "@/components/SpotlightCard";
 import { TechBadge } from "@/components/TechBadge";
 
@@ -100,7 +100,7 @@ export default function HeroRoleCard() {
 
               <div className="flex items-center gap-2">
                 <a
-                  href="/resumes/java-fullstack.pdf"
+                  href={withBasePath("/resumes/java-fullstack.pdf")}
                   download="刘朔-Java后端与全栈开发-2027届.pdf"
                   className="inline-flex items-center gap-1.5 rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-stone-800"
                 >

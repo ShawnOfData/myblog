@@ -1,3 +1,8 @@
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || "";
+
+export const withBasePath = (path: string) =>
+  `${BASE_PATH}${path.startsWith("/") ? path : `/${path}`}`;
+
 export type RoleTrackKey = "ai_python" | "java_fullstack" | "qa_ops";
 
 export interface RoleTrackProfile {
@@ -19,7 +24,7 @@ export const candidateProfile = {
   targetCities: ["石家庄（及河北周边）", "北京", "天津"],
   phone: "13323270408",
   email: "2742174166@qq.com",
-  photoPath: "/photo.jpg",
+  photoPath: withBasePath("/photo.jpg"),
   awards: [
     "第十六届蓝桥杯全国软件和信息技术专业人才大赛 本科组省级三等奖",
     "2025 年河北省大数据应用创新大赛 本科组二等奖",
@@ -79,7 +84,7 @@ export const candidateProfile = {
       targetRoles: "AI 应用工程师 · Agent 开发 · RAG / Python 后端开发",
       tagline:
         "专注可核对、可评测、可落地的 RAG 知识库与受控 Agent 编排系统，兼具 FastAPI 工程化与前后端全栈交付能力。",
-      resumePdfPath: "/resumes/ai-python.pdf",
+      resumePdfPath: withBasePath("/resumes/ai-python.pdf"),
       resumeDownloadName: "刘朔-AI应用与Python开发-2027届.pdf",
       coreSkills: [
         "Python / FastAPI / RESTful & WebSocket 实时事件流",
@@ -98,7 +103,7 @@ export const candidateProfile = {
       targetRoles: "Java 后端开发工程师 · Web 全栈开发工程师",
       tagline:
         "扎实的 Spring Boot + MySQL + Redis + Vue 3 / Next.js 全栈工程基础，具备真实用户上线闭环与 JMeter 高并发调优实战经验。",
-      resumePdfPath: "/resumes/java-fullstack.pdf",
+      resumePdfPath: withBasePath("/resumes/java-fullstack.pdf"),
       resumeDownloadName: "刘朔-Java后端与全栈开发-2027届.pdf",
       coreSkills: [
         "Java / Spring Boot / Spring Security + JWT / MyBatis-Plus",
@@ -117,7 +122,7 @@ export const candidateProfile = {
       targetRoles: "测试开发工程师 · 运维部署工程师 · 技术实施与交付顾问",
       tagline:
         "兼具全栈代码功底、JMeter 性能压测与自动化单测建设、Docker/Nginx 容器化部署运维及规范交付文档与现场组织协调能力。",
-      resumePdfPath: "/resumes/qa-ops-delivery.pdf",
+      resumePdfPath: withBasePath("/resumes/qa-ops-delivery.pdf"),
       resumeDownloadName: "刘朔-测试开发与运维实施-2027届.pdf",
       coreSkills: [
         "JMeter 6 类压测脚本设计与并发瓶颈定位 / Pytest & Vitest 自动化测试（217+ 用例实践）",

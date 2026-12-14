@@ -22,6 +22,8 @@ import {
   type IslandId,
 } from "@/engine/archipelago/useWorldStore";
 import { IsometricProjectCluster } from "@/engine/archipelago/IsometricProjectCluster";
+import { useMusicStore } from "@/store/useMusicStore";
+import { growthStages } from "@/data/growth";
 
 export interface ArchipelagoPostSummary {
   slug: string;
@@ -40,6 +42,7 @@ const ISLAND_CENTERS: Record<Exclude<IslandId, "world">, [number, number, number
   "ml-tutor": [12.5, 0, -12.5],
   "veteran-platform": [-12.5, 0, 12.5],
   library: [-11.5, 0, -11.5],
+  growth: [11.5, 0, 11.5],
 };
 
 const HUB_TECH_TILES: { label: string; color: string; pos: [number, number, number] }[] = [
@@ -107,6 +110,270 @@ function TransitBridge({
   );
 }
 
+/** 3D Vinyl Turntable on Hub Island — spins while music is playing, click to toggle */
+function VinylTurntable({ isFocused }: { isFocused: boolean }) {
+  const discRef = useRef<THREE.Group>(null);
+  const armRef = useRef<THREE.Group>(null);
+  const isPlaying = useMusicStore((s) => s.isPlaying);
+  const toggle = useMusicStore((s) => s.toggle);
+
+  useFrame((_, delta) => {
+    if (discRef.current && isPlaying) {
+      discRef.current.rotation.y -= delta * 2.2;
+    }
+    if (armRef.current) {
+      const target = isPlaying ? -0.42 : 0;
+      armRef.current.rotation.y = THREE.MathUtils.lerp(
+        armRef.current.rotation.y,
+        target,
+        Math.min(1, delta * 4)
+      );
+    }
+  });
+
+  return (
+    <group
+      position={[1.15, 0.06, 2.75]}
+      onClick={(e) => {
+        e.stopPropagation();
+        toggle();
+      }}
+      onPointerOver={() => (document.body.style.cursor = "pointer")}
+      onPointerOut={() => (document.body.style.cursor = "auto")}
+    >
+      {/* Plinth */}
+      <RoundedBox args={[1.2, 0.18, 1.0]} radius={0.05} smoothness={4} position={[0, 0.09, 0]} castShadow>
+        <meshStandardMaterial color="#FFFFFF" roughness={0.24} metalness={0.05} />
+      </RoundedBox>
+      <RoundedBox args={[1.08, 0.03, 0.88]} radius={0.03} position={[0, 0.19, 0]}>
+        <meshStandardMaterial color="#E7E2D8" roughness={0.5} />
+      </RoundedBox>
+      {/* Spinning vinyl disc */}
+      <group ref={discRef} position={[-0.12, 0.22, 0]}>
+        <mesh castShadow>
+          <cylinderGeometry args={[0.38, 0.38, 0.03, 40]} />
+          <meshStandardMaterial color="#1C1917" roughness={0.35} metalness={0.2} />
+        </mesh>
+        {/* groove ring highlight */}
+        <mesh position={[0, 0.017, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[0.24, 0.26, 40]} />
+          <meshBasicMaterial color="#44403C" />
+        </mesh>
+        {/* center label with off-center marker to make rotation visible */}
+        <mesh position={[0, 0.018, 0]}>
+          <cylinderGeometry args={[0.12, 0.12, 0.01, 28]} />
+          <meshStandardMaterial color="#15803D" roughness={0.4} />
+        </mesh>
+        <mesh position={[0.07, 0.025, 0]}>
+          <boxGeometry args={[0.05, 0.005, 0.02]} />
+          <meshBasicMaterial color="#F7F6F1" />
+        </mesh>
+      </group>
+      {/* Tonearm */}
+      <group ref={armRef} position={[0.42, 0.24, -0.3]}>
+        <mesh>
+          <cylinderGeometry args={[0.05, 0.05, 0.06, 16]} />
+          <meshStandardMaterial color="#A8A29E" roughness={0.3} metalness={0.5} />
+        </mesh>
+        <mesh position={[-0.05, 0.04, 0.24]} rotation={[0, 0.2, 0]}>
+          <boxGeometry args={[0.025, 0.025, 0.5]} />
+          <meshStandardMaterial color="#D6D3D1" roughness={0.25} metalness={0.6} />
+        </mesh>
+      </group>
+
+      {isFocused && (
+        <Html center position={[0, 0.62, 0]} zIndexRange={[16, 0]}>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              toggle();
+            }}
+            className="whitespace-nowrap rounded-full border border-stone-200 bg-white/95 px-2.5 py-0.5 text-[10.5px] font-semibold text-stone-700 shadow-2xs hover:border-stone-400"
+          >
+            {isPlaying ? "♪ 正在播放 · 点击暂停" : "♪ 点击播放音乐"}
+          </button>
+        </Html>
+      )}
+    </group>
+  );
+}
+
+/** South-East Island: Growth Path — ascending stepping stones C → Java → Python → AI·Full-stack */
+function GrowthPathIsland({
+  isWorldOverview,
+  isFocused,
+  activeStageId,
+  onSelectIsland,
+  onSelectStage,
+}: {
+  isWorldOverview: boolean;
+  isFocused: boolean;
+  activeStageId: string | null;
+  onSelectIsland: () => void;
+  onSelectStage: (id: string) => void;
+}) {
+  const flagRef = useRef<THREE.Group>(null);
+  const total = growthStages.length;
+
+  // Steps ascend along the screen-right axis u = (0.707, 0, -0.707)
+  const steps = useMemo(
+    () =>
+      growthStages.map((stage, idx) => {
+        const spread = (idx - (total - 1) / 2) * 2.2;
+        const h = 0.3 + idx * 0.38;
+        return {
+          stage,
+          h,
+          pos: [spread * 0.707, h / 2, -spread * 0.707] as [number, number, number],
+        };
+      }),
+    [total]
+  );
+
+  const pathPoints = useMemo(
+    () =>
+      steps.map(
+        (s) => new THREE.Vector3(s.pos[0], s.h + 0.04, s.pos[2])
+      ),
+    [steps]
+  );
+
+  useFrame(({ clock }) => {
+    if (flagRef.current) {
+      flagRef.current.rotation.y = Math.sin(clock.getElapsedTime() * 1.6) * 0.25;
+    }
+  });
+
+  const last = steps[steps.length - 1];
+
+  return (
+    <group position={ISLAND_CENTERS.growth}>
+      <RoundedBox
+        args={[10.6, 0.36, 10.6]}
+        radius={0.16}
+        smoothness={4}
+        position={[0, -0.2, 0]}
+        receiveShadow
+        onClick={(e) => {
+          e.stopPropagation();
+          onSelectIsland();
+        }}
+      >
+        <meshStandardMaterial color="#FFFFFF" roughness={0.35} />
+      </RoundedBox>
+      <RoundedBox args={[9.4, 0.06, 9.4]} radius={0.02} position={[0, 0.01, 0]}>
+        <meshStandardMaterial color="#F5F3EE" roughness={0.45} />
+      </RoundedBox>
+
+      {/* Dashed ascending path connecting step tops */}
+      {pathPoints.slice(0, -1).map((p, i) => (
+        <QuadraticBezierLine
+          key={i}
+          start={[p.x, p.y, p.z]}
+          end={[pathPoints[i + 1].x, pathPoints[i + 1].y, pathPoints[i + 1].z]}
+          mid={[
+            (p.x + pathPoints[i + 1].x) / 2,
+            Math.max(p.y, pathPoints[i + 1].y) + 0.35,
+            (p.z + pathPoints[i + 1].z) / 2,
+          ]}
+          color="#A8A29E"
+          lineWidth={1.4}
+          dashed
+          dashSize={0.18}
+          gapSize={0.12}
+        />
+      ))}
+
+      {steps.map(({ stage, h, pos }, idx) => {
+        const selected = activeStageId === stage.id;
+        return (
+          <group
+            key={stage.id}
+            position={pos}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (!isFocused) onSelectIsland();
+              onSelectStage(stage.id);
+            }}
+            onPointerOver={() => (document.body.style.cursor = "pointer")}
+            onPointerOut={() => (document.body.style.cursor = "auto")}
+          >
+            <RoundedBox args={[1.5, h, 1.5]} radius={0.08} smoothness={4} castShadow receiveShadow>
+              <meshStandardMaterial color="#FFFFFF" roughness={0.22} metalness={0.05} />
+            </RoundedBox>
+            <RoundedBox args={[1.3, 0.06, 1.3]} radius={0.04} position={[0, h / 2 + 0.02, 0]}>
+              <meshStandardMaterial
+                color={stage.color}
+                roughness={0.32}
+                emissive={stage.color}
+                emissiveIntensity={selected ? 0.25 : 0}
+              />
+            </RoundedBox>
+
+            {isFocused && (
+              <Html center position={[0, h / 2 + 0.9, 0]} zIndexRange={[18, 0]}>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onSelectStage(stage.id);
+                  }}
+                  className={`whitespace-nowrap rounded-xl border px-2.5 py-1 text-left transition ${
+                    selected
+                      ? "border-stone-900 bg-stone-900 text-white shadow-md"
+                      : "border-stone-200 bg-white/95 text-stone-800 shadow-sm hover:border-stone-400"
+                  }`}
+                >
+                  <div className="font-mono text-[9.5px] opacity-70">
+                    0{idx + 1} · {stage.period}
+                  </div>
+                  <div className="text-xs font-extrabold">{stage.language}</div>
+                </button>
+              </Html>
+            )}
+          </group>
+        );
+      })}
+
+      {/* Waving flag on the latest (current) step */}
+      {last && (
+        <group ref={flagRef} position={[last.pos[0] + 0.45, last.h + 0.02, last.pos[2] - 0.45]}>
+          <mesh position={[0, 0.45, 0]}>
+            <cylinderGeometry args={[0.025, 0.025, 0.9, 10]} />
+            <meshStandardMaterial color="#78716C" roughness={0.3} metalness={0.4} />
+          </mesh>
+          <mesh position={[0.18, 0.75, 0]}>
+            <boxGeometry args={[0.34, 0.22, 0.02]} />
+            <meshStandardMaterial color="#15803D" roughness={0.4} />
+          </mesh>
+        </group>
+      )}
+
+      {isWorldOverview && (
+        <Html center position={[0, 2.6, 0]} zIndexRange={[20, 0]}>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelectIsland();
+            }}
+            className="whitespace-nowrap rounded-2xl border border-[#E5E2DA] bg-white/95 px-4 py-2.5 text-left shadow-md backdrop-blur transition hover:-translate-y-0.5 hover:border-stone-400 hover:shadow-lg"
+          >
+            <div className="flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-stone-500" />
+              <span className="text-xs font-extrabold text-stone-900">成长之路</span>
+            </div>
+            <div className="mt-0.5 text-[11px] text-stone-500">
+              C → Java → Python → AI·全栈 →
+            </div>
+          </button>
+        </Html>
+      )}
+    </group>
+  );
+}
+
 /** Center Island: Developer Hub Workstation + 3D Tech Tiles + Resume Folio */
 function DeveloperHubIsland({
   isWorldOverview,
@@ -124,7 +391,7 @@ function DeveloperHubIsland({
       {/* Two-tier stepped ceramic plaza */}
       <RoundedBox
         args={[7.8, 0.36, 7.8]}
-        radius={0.28}
+        radius={0.16}
         smoothness={4}
         position={[0, -0.2, 0]}
         receiveShadow
@@ -137,7 +404,7 @@ function DeveloperHubIsland({
       </RoundedBox>
       <RoundedBox
         args={[6.8, 0.08, 6.8]}
-        radius={0.2}
+        radius={0.03}
         position={[0, 0.01, 0]}
         receiveShadow
       >
@@ -214,7 +481,7 @@ function DeveloperHubIsland({
 
       {/* Front Resume Archive Pedestal */}
       <group
-        position={[0, 0.16, 2.55]}
+        position={[-1.15, 0.16, 2.75]}
         onClick={(e) => {
           e.stopPropagation();
           onOpenResume();
@@ -238,6 +505,8 @@ function DeveloperHubIsland({
           </Html>
         )}
       </group>
+
+      <VinylTurntable isFocused={isFocused} />
 
       {/* World Overview Center Landmark Pill */}
       {isWorldOverview && (
@@ -292,7 +561,7 @@ function EngineeringLibraryIsland({
     <group position={ISLAND_CENTERS.library}>
       <RoundedBox
         args={[10.6, 0.36, 10.6]}
-        radius={0.32}
+        radius={0.16}
         smoothness={4}
         position={[0, -0.2, 0]}
         receiveShadow
@@ -303,7 +572,7 @@ function EngineeringLibraryIsland({
       >
         <meshStandardMaterial color="#FFFFFF" roughness={0.35} />
       </RoundedBox>
-      <RoundedBox args={[9.4, 0.06, 9.4]} radius={0.22} position={[0, 0.01, 0]}>
+      <RoundedBox args={[9.4, 0.06, 9.4]} radius={0.02} position={[0, 0.01, 0]}>
         <meshStandardMaterial color="#FAF7F0" roughness={0.45} />
       </RoundedBox>
 
@@ -418,10 +687,20 @@ function ArchipelagoCameraRig() {
     const h = size.height;
 
     if (activeIsland === "world") {
-      const z = Math.min(w / 46, h / 32);
+      const z = Math.min(w / 56, h / 27);
       return {
-        targetVec: new THREE.Vector3(-0.5, 0, -1.8),
-        targetZoom: Math.max(15, Math.min(28, z)),
+        targetVec: new THREE.Vector3(0, 0, 0),
+        targetZoom: Math.max(13, Math.min(28, z)),
+      };
+    }
+
+    if (activeIsland === "growth") {
+      const [cx, , cz] = ISLAND_CENTERS.growth;
+      const z = Math.min(w / 19, h / 14);
+      // Nudge toward screen-up so the bottom timeline card never covers the stairs
+      return {
+        targetVec: new THREE.Vector3(cx + 1.3, 0.6, cz + 1.3),
+        targetZoom: Math.max(36, Math.min(60, z)),
       };
     }
 
@@ -511,9 +790,11 @@ export default function ArchipelagoCanvas({
   const {
     activeIsland,
     activePostSlug,
+    activeGrowthStage,
     flyToIsland,
     openBlogPost,
     setResumeDrawerOpen,
+    setGrowthStage,
   } = useWorldStore();
 
   const isWorld = activeIsland === "world";
@@ -591,6 +872,16 @@ export default function ArchipelagoCanvas({
         <TransitBridge from={ISLAND_CENTERS.hub} to={ISLAND_CENTERS["ml-tutor"]} color="#15803D" />
         <TransitBridge from={ISLAND_CENTERS.hub} to={ISLAND_CENTERS["veteran-platform"]} color="#2563EB" />
         <TransitBridge from={ISLAND_CENTERS.hub} to={ISLAND_CENTERS.library} color="#D97706" />
+        <TransitBridge from={ISLAND_CENTERS.hub} to={ISLAND_CENTERS.growth} color="#78716C" />
+
+        {/* Island 5: South-East Growth Path */}
+        <GrowthPathIsland
+          isWorldOverview={isWorld}
+          isFocused={activeIsland === "growth"}
+          activeStageId={activeGrowthStage}
+          onSelectIsland={() => flyToIsland("growth")}
+          onSelectStage={(id) => setGrowthStage(id)}
+        />
 
         {/* Island 1: Center Developer Hub */}
         <DeveloperHubIsland

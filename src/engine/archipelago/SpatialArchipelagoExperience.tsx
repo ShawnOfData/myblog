@@ -36,6 +36,9 @@ import {
 import type { ArchipelagoPostSummary } from "@/engine/archipelago/ArchipelagoCanvas";
 import Arch2DFlow from "@/engine/arch3d/fallback/Arch2DFlow";
 import { TechBadge } from "@/components/TechBadge";
+import MusicPlayer from "@/components/MusicPlayer";
+import SocialRail from "@/components/SocialRail";
+import { growthStages } from "@/data/growth";
 
 const ArchipelagoCanvas = dynamic(
   () => import("@/engine/archipelago/ArchipelagoCanvas"),
@@ -60,6 +63,7 @@ const softBadgeTones: Record<ArchitectureInsightSpec["badgeTone"], string> = {
 const DOCK_ITEMS: { id: IslandId; label: string }[] = [
   { id: "world", label: "全景群岛" },
   { id: "hub", label: "个人主岛" },
+  { id: "growth", label: "成长之路" },
   { id: "ml-tutor", label: "01 AI助教" },
   { id: "veteran-platform", label: "02 高并发平台" },
   { id: "library", label: "工程文献馆" },
@@ -87,9 +91,11 @@ export default function SpatialArchipelagoExperience({
     activeIsland,
     activePostSlug,
     resumeDrawerOpen,
+    activeGrowthStage,
     flyToIsland,
     openBlogPost,
     setResumeDrawerOpen,
+    setGrowthStage,
     jumpFromPostToNode,
   } = useWorldStore();
 
@@ -142,6 +148,11 @@ export default function SpatialArchipelagoExperience({
 
   const currentResume = candidateProfile.tracks[resumeTrack];
 
+  const selectedGrowth =
+    growthStages.find((s) => s.id === activeGrowthStage) ??
+    growthStages.find((s) => s.status === "current") ??
+    growthStages[0];
+
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-[#F6F5F0]">
       {/* Full-Viewport 3D Archipelago OR 2D Project Fallback */}
@@ -189,16 +200,93 @@ export default function SpatialArchipelagoExperience({
           })}
         </nav>
 
-        {/* Right Resume Action Pill */}
-        <button
-          type="button"
-          onClick={() => setResumeDrawerOpen(!resumeDrawerOpen)}
-          className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-[#E5E2DA] bg-white/90 px-3.5 py-1.5 text-xs font-semibold text-stone-800 shadow-sm backdrop-blur-md transition hover:bg-white"
-        >
-          <FileText className="h-3.5 w-3.5 text-emerald-700" />
-          <span className="hidden sm:inline">简历 PDF</span>
-        </button>
+        {/* Right: Music Player + Resume Action Pill */}
+        <div className="pointer-events-auto flex items-center gap-2">
+          <MusicPlayer />
+          <button
+            type="button"
+            onClick={() => setResumeDrawerOpen(!resumeDrawerOpen)}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E2DA] bg-white/90 px-3.5 py-1.5 text-xs font-semibold text-stone-800 shadow-sm backdrop-blur-md transition hover:bg-white"
+          >
+            <FileText className="h-3.5 w-3.5 text-emerald-700" />
+            <span className="hidden sm:inline">简历 PDF</span>
+          </button>
+        </div>
       </header>
+
+      {/* Left vertical personal platform icon rail */}
+      <SocialRail />
+
+      {/* Growth Path Timeline Card */}
+      <AnimatePresence>
+        {activeIsland === "growth" && !resumeDrawerOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 16 }}
+            className="fixed inset-x-0 bottom-5 z-20 mx-auto w-[calc(100vw-2.5rem)] max-w-2xl rounded-2xl border border-[#E5E2DA] bg-white/94 p-4 shadow-lg backdrop-blur-md"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-[10.5px] font-bold uppercase tracking-wider text-stone-400">
+                GROWTH PATH · 成长之路
+              </span>
+              <span className="rounded-full border border-[#E5E2DA] bg-[#FAF9F5] px-2 py-0.5 text-[10px] text-stone-500">
+                持续完善中
+              </span>
+            </div>
+
+            {/* Horizontal stepper */}
+            <div className="mt-3 flex items-center">
+              {growthStages.map((stage, idx) => {
+                const selected = selectedGrowth.id === stage.id;
+                return (
+                  <React.Fragment key={stage.id}>
+                    <button
+                      type="button"
+                      onClick={() => setGrowthStage(stage.id)}
+                      className="group flex shrink-0 flex-col items-center gap-1"
+                    >
+                      <span
+                        className={`flex h-8 min-w-8 items-center justify-center rounded-full border-2 px-2 text-[11px] font-extrabold transition ${
+                          selected ? "text-white shadow-sm" : "bg-white text-stone-700 group-hover:scale-105"
+                        }`}
+                        style={{
+                          borderColor: stage.color,
+                          backgroundColor: selected ? stage.color : undefined,
+                        }}
+                      >
+                        {stage.language}
+                      </span>
+                      <span className={`text-[10px] ${selected ? "font-semibold text-stone-800" : "text-stone-400"}`}>
+                        {stage.period}
+                      </span>
+                    </button>
+                    {idx < growthStages.length - 1 && (
+                      <span className="mx-1 mb-4 h-px flex-1 border-t border-dashed border-stone-300" />
+                    )}
+                  </React.Fragment>
+                );
+              })}
+            </div>
+
+            <div className="mt-3 border-t border-[#ECEAE3] pt-3">
+              <div className="text-sm font-bold text-stone-900">{selectedGrowth.title}</div>
+              <p className="mt-1 text-xs leading-relaxed text-stone-600">{selectedGrowth.summary}</p>
+              <ul className="mt-2 space-y-1 text-[11.5px] text-stone-600">
+                {selectedGrowth.highlights.map((h) => (
+                  <li key={h} className="flex items-start gap-1.5">
+                    <span
+                      className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: h.startsWith("待补充") ? "#D6D3D1" : selectedGrowth.color }}
+                    />
+                    <span className={h.startsWith("待补充") ? "italic text-stone-400" : ""}>{h}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* World Overview Minimalist Bottom Hint */}
       <AnimatePresence>

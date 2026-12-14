@@ -5,6 +5,7 @@ import { architectureRegistry } from "@/data/architectures";
 export type IslandId =
   | "world"
   | "hub"
+  | "growth"
   | "ml-tutor"
   | "veteran-platform"
   | "library";
@@ -14,8 +15,10 @@ interface WorldState {
   activePostSlug: string | null;
   resumeDrawerOpen: boolean;
   hoveredIsland: IslandId | null;
+  activeGrowthStage: string | null;
 
   flyToIsland: (island: IslandId) => void;
+  setGrowthStage: (stageId: string | null) => void;
   openBlogPost: (slug: string | null) => void;
   setResumeDrawerOpen: (open: boolean) => void;
   setHoveredIsland: (island: IslandId | null) => void;
@@ -31,6 +34,10 @@ export const useWorldStore = create<WorldState>((set) => ({
   activePostSlug: null,
   resumeDrawerOpen: false,
   hoveredIsland: null,
+  activeGrowthStage: null,
+
+  setGrowthStage: (stageId) =>
+    set({ activeGrowthStage: stageId, activeIsland: "growth" }),
 
   flyToIsland: (island) => {
     useArchStore.getState().resetOverview();

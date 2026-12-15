@@ -1,6 +1,6 @@
 {
   "name": "archprism-portfolio",
-  "version": "2.0.0",
+  "version": "3.0.1",
   "private": true,
   "description": "Light minimalist engineering portfolio & technical blog with progressive 3D/2D architecture visualization",
   "scripts": {

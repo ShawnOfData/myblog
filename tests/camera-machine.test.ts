@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   ISLAND_CENTERS,
+  SCENIC_VIEW_META,
   canTransitionCamera,
   computeCameraTarget,
 } from "@/engine/archipelago/cameraMachine";
@@ -15,6 +16,7 @@ describe("cameraMachine & layered ESC state machine", () => {
       activeProjectSlug: "ml-tutor",
       activePostSlug: null,
       resumeDrawerOpen: false,
+      scenicView: "overview",
       cameraMode: "intro",
       sceneFallback2D: false,
       sceneError: null,
@@ -30,7 +32,7 @@ describe("cameraMachine & layered ESC state machine", () => {
     expect(canTransitionCamera("error", "content")).toBe(false);
   });
 
-  it("computes deterministic camera targets for all 4 islands and desktop sidebar offset", () => {
+  it("computes deterministic camera targets for main island zones and scenic viewpoints", () => {
     const hub = computeCameraTarget({
       activeIsland: "hub",
       activeProjectSlug: "ml-tutor",
@@ -39,18 +41,19 @@ describe("cameraMachine & layered ESC state machine", () => {
       width: 1440,
       height: 900,
     });
-    expect(hub.target).toEqual([0, 0.3, 0]);
+    expect(hub.target).toEqual(ISLAND_CENTERS.hub);
 
-    const growth = computeCameraTarget({
-      activeIsland: "growth",
+    const harbor = computeCameraTarget({
+      activeIsland: "world",
       activeProjectSlug: "ml-tutor",
       expandedMacroId: null,
       cameraMode: "focus",
+      scenicView: "harbor",
       width: 1440,
       height: 900,
     });
-    expect(growth.target[0]).toBeCloseTo(ISLAND_CENTERS.growth[0] + 1.3);
-    expect(growth.target[2]).toBeCloseTo(ISLAND_CENTERS.growth[2] + 1.3);
+    expect(harbor.target).toEqual(SCENIC_VIEW_META.harbor.target);
+    expect(harbor.zoom).toBeGreaterThan(30);
 
     const portfolioDesktop = computeCameraTarget({
       activeIsland: "portfolio",
@@ -60,8 +63,7 @@ describe("cameraMachine & layered ESC state machine", () => {
       width: 1440,
       height: 900,
     });
-    expect(portfolioDesktop.target[0]).toBeCloseTo(ISLAND_CENTERS.portfolio[0] + 2.25);
-    expect(portfolioDesktop.target[2]).toBeCloseTo(ISLAND_CENTERS.portfolio[2] - 2.25);
+    expect(portfolioDesktop.target[0]).toBeGreaterThan(ISLAND_CENTERS.portfolio[0]);
 
     const portfolioMobile = computeCameraTarget({
       activeIsland: "portfolio",
@@ -71,13 +73,19 @@ describe("cameraMachine & layered ESC state machine", () => {
       width: 390,
       height: 844,
     });
-    expect(portfolioMobile.target[0]).toBe(ISLAND_CENTERS.portfolio[0]);
+    expect(portfolioMobile.target).toEqual(ISLAND_CENTERS.portfolio);
   });
 
   it("handles ESC in strict layered order from content/drilldown back to overview", () => {
     // Layer 5: intro -> skipIntro -> overview
     useWorldStore.getState().handleEscape();
     expect(useWorldStore.getState().cameraMode).toBe("overview");
+
+    // Scenic view -> return to overview
+    useWorldStore.getState().setScenicView("harbor");
+    expect(useWorldStore.getState().scenicView).toBe("harbor");
+    useWorldStore.getState().handleEscape();
+    expect(useWorldStore.getState().scenicView).toBe("overview");
 
     // Enter portfolio -> expand module -> open resume drawer
     useWorldStore.getState().selectProject("ml-tutor", true);

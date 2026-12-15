@@ -1,7 +1,4 @@
-import {
-  portfolioProjectMap,
-  type ProjectSlug,
-} from "@/data/architectures";
+import type { ProjectSlug } from "@/data/architectures";
 
 export type IslandId =
   | "world"
@@ -9,6 +6,12 @@ export type IslandId =
   | "portfolio"
   | "growth"
   | "library";
+
+export type ScenicViewId =
+  | "overview"
+  | "residence"
+  | "mountains"
+  | "harbor";
 
 export type CameraMode =
   | "intro"
@@ -22,10 +25,40 @@ export const ISLAND_CENTERS: Record<
   Exclude<IslandId, "world">,
   [number, number, number]
 > = {
-  hub: [0, 0, 0],
-  portfolio: [12.5, 0, -12.5],
-  library: [-11.5, 0, -11.5],
-  growth: [-11.5, 0, 11.5],
+  hub: [0, 5.8, -1.0],
+  portfolio: [7.2, 4.4, 3.6],
+  growth: [-1.5, 7.2, -12.0],
+  library: [8.5, 4.8, -4.5],
+};
+
+export const SCENIC_VIEW_META: Record<
+  ScenicViewId,
+  { label: string; target: [number, number, number]; zoomDivW: number; zoomDivH: number }
+> = {
+  overview: {
+    label: "全岛全景",
+    target: [0.6, 3.2, 0.2],
+    zoomDivW: 74,
+    zoomDivH: 46,
+  },
+  residence: {
+    label: "中央住宅",
+    target: [0.0, 6.2, -1.0],
+    zoomDivW: 24,
+    zoomDivH: 15,
+  },
+  mountains: {
+    label: "山脉森林",
+    target: [-1.5, 7.4, -10.5],
+    zoomDivW: 36,
+    zoomDivH: 22,
+  },
+  harbor: {
+    label: "海岸码头",
+    target: [4.2, 2.5, 7.6],
+    zoomDivW: 31,
+    zoomDivH: 19,
+  },
 };
 
 export const CAMERA_TRANSITIONS: Record<CameraMode, CameraMode[]> = {
@@ -47,6 +80,7 @@ export interface CameraComputeInput {
   activeProjectSlug: ProjectSlug;
   expandedMacroId: string | null;
   cameraMode: CameraMode;
+  scenicView?: ScenicViewId;
   width: number;
   height: number;
 }
@@ -58,83 +92,61 @@ export interface CameraComputeOutput {
 
 export function computeCameraTarget({
   activeIsland,
-  activeProjectSlug,
-  expandedMacroId,
   cameraMode,
+  scenicView = "overview",
   width,
   height,
 }: CameraComputeInput): CameraComputeOutput {
   const w = Math.max(320, width);
   const h = Math.max(320, height);
 
-  if (cameraMode === "intro" && activeIsland === "world") {
-    const z = Math.min(w / 62, h / 29);
+  if (cameraMode === "intro" && activeIsland === "world" && scenicView === "overview") {
+    const z = Math.min(w / 78, h / 48);
     return {
-      target: [1.5, 1.2, -3.5],
-      zoom: Math.max(13, Math.min(24, z)),
+      target: [0.8, 3.6, -0.4],
+      zoom: Math.max(11, Math.min(18, z)),
     };
   }
 
   if (activeIsland === "world") {
-    const z = Math.min(w / 54, h / 25);
+    const preset = SCENIC_VIEW_META[scenicView];
+    const z = Math.min(w / preset.zoomDivW, h / preset.zoomDivH);
+    const minZ = scenicView === "overview" ? 11 : 24;
+    const maxZ = scenicView === "overview" ? 25 : 66;
     return {
-      target: [0.5, 0, -2.5],
-      zoom: Math.max(15, Math.min(29, z)),
-    };
-  }
-
-  if (activeIsland === "growth") {
-    const [cx, , cz] = ISLAND_CENTERS.growth;
-    const z = Math.min(w / 19, h / 14);
-    // Nudge toward screen-up so the bottom timeline card never covers the stairs
-    return {
-      target: [cx + 1.3, 0.6, cz + 1.3],
-      zoom: Math.max(36, Math.min(60, z)),
+      target: [...preset.target],
+      zoom: Math.max(minZ, Math.min(maxZ, z)),
     };
   }
 
   if (activeIsland === "hub") {
-    const z = Math.min(w / 14, h / 10.5);
+    const z = Math.min(w / 24, h / 15.5);
     return {
-      target: [0, 0.3, 0],
-      zoom: Math.max(46, Math.min(82, z)),
+      target: [...ISLAND_CENTERS.hub],
+      zoom: Math.max(26, Math.min(64, z)),
+    };
+  }
+
+  if (activeIsland === "growth") {
+    const z = Math.min(w / 32, h / 20);
+    return {
+      target: [...ISLAND_CENTERS.growth],
+      zoom: Math.max(22, Math.min(54, z)),
     };
   }
 
   if (activeIsland === "library") {
-    const [cx, , cz] = ISLAND_CENTERS.library;
-    const z = Math.min(w / 15.5, h / 11);
+    const z = Math.min(w / 28, h / 18);
     return {
-      target: [cx, 0.5, cz],
-      zoom: Math.max(42, Math.min(72, z)),
+      target: [...ISLAND_CENTERS.library],
+      zoom: Math.max(24, Math.min(56, z)),
     };
   }
 
-  // Focused on the unified Portfolio Exhibition Island
-  const center = ISLAND_CENTERS.portfolio;
-  const spec = portfolioProjectMap[activeProjectSlug].spec;
-  let tx = center[0];
-  let ty = 0.25;
-  let tz = center[2];
-
-  if (expandedMacroId) {
-    const mod = spec.macroModules.find((m) => m.id === expandedMacroId);
-    if (mod) {
-      tx = center[0] + mod.position[0] * 0.55 - 0.5;
-      ty = 0.55;
-      tz = center[2] + mod.position[2] * 0.55 - 0.5;
-    }
-  }
-
-  // Shift target along +screenRight (+x, -z) on desktop so the right sidebar never overlaps the 5 diamonds
   const availW = w >= 1024 ? w - 360 : w;
-  if (w >= 1024 && !expandedMacroId) {
-    tx += 2.25;
-    tz -= 2.25;
-  }
-  const z = Math.min(availW / 20.5, h / 14.8);
+  const z = Math.min(availW / 28, h / 18);
   return {
-    target: [tx, ty, tz],
-    zoom: Math.max(24, Math.min(48, z)),
+    target: w >= 1024 ? [8.0, 4.4, 2.8] : [...ISLAND_CENTERS.portfolio],
+    zoom: Math.max(20, Math.min(50, z)),
   };
 }

@@ -38,6 +38,10 @@ import { candidateProfile, type RoleTrackKey } from "@/data/profile";
 import type { ArchitectureInsightSpec } from "@/schemas/architecture.schema";
 import { useArchStore } from "@/engine/arch3d/store/useArchStore";
 import {
+  SCENIC_VIEW_META,
+  type ScenicViewId,
+} from "@/engine/archipelago/cameraMachine";
+import {
   useWorldStore,
   type IslandId,
 } from "@/engine/archipelago/useWorldStore";
@@ -130,6 +134,13 @@ const PRESET_ICONS: Record<EnvironmentPresetId, React.ReactNode> = {
   night: <Moon className="h-3 w-3" />,
 };
 
+const SCENIC_VIEWS: ScenicViewId[] = [
+  "overview",
+  "residence",
+  "mountains",
+  "harbor",
+];
+
 const HUB_ICONS = [
   "Java",
   "Spring Boot",
@@ -154,12 +165,14 @@ export default function SpatialArchipelagoExperience({
     activePostSlug,
     resumeDrawerOpen,
     activeGrowthStage,
+    scenicView,
     cameraMode,
     environmentPreset,
     qualityTier,
     reducedMotion,
     sceneFallback2D,
     flyToIsland,
+    setScenicView,
     selectProject,
     openBlogPost,
     setResumeDrawerOpen,
@@ -212,6 +225,20 @@ export default function SpatialArchipelagoExperience({
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
   }, [setReducedMotion, setQualityTier]);
+
+  // Sync URL ?view= and ?preset= on mount (safe for static export)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const viewParam = params.get("view") as ScenicViewId | null;
+    const presetParam = params.get("preset") as EnvironmentPresetId | null;
+    if (presetParam && ENVIRONMENT_PRESET_ORDER.includes(presetParam)) {
+      setEnvironmentPreset(presetParam);
+    }
+    if (viewParam && SCENIC_VIEWS.includes(viewParam)) {
+      setScenicView(viewParam);
+    }
+  }, [setEnvironmentPreset, setScenicView]);
 
   // Global ESC layered exit handler
   useEffect(() => {
@@ -393,9 +420,12 @@ export default function SpatialArchipelagoExperience({
       {!sceneFallback2D &&
         !resumeDrawerOpen &&
         !activePost &&
-        (activeIsland !== "world" || cameraMode === "intro") && (
+        (activeIsland !== "world" ||
+          scenicView !== "overview" ||
+          cameraMode === "intro") && (
           <div className="fixed right-4 top-16 z-20 lg:right-5">
-            {activeIsland !== "world" && activeIsland !== "portfolio" ? (
+            {(activeIsland !== "world" && activeIsland !== "portfolio") ||
+            scenicView !== "overview" ? (
               <button
                 type="button"
                 onClick={returnToOverview}
@@ -509,7 +539,7 @@ export default function SpatialArchipelagoExperience({
                     isNight ? "text-[#8C9B88]" : "text-[#263C32]"
                   }`}
                 />
-                <span>点击任意 3D 岛屿或顶部胶囊飞跃进入</span>
+                <span>点击中央住宅、东南码头或导览视角探索主岛</span>
                 <span className="text-stone-400">｜ 拖拽旋转 · 滚轮缩放</span>
               </div>
             </motion.div>
@@ -517,15 +547,44 @@ export default function SpatialArchipelagoExperience({
         )}
       </AnimatePresence>
 
-      {/* Bottom-Right Environment Preset & Quality Controls */}
+      {/* Bottom-Right Scenic Viewpoint + Environment Preset & Quality Controls */}
       {!sceneFallback2D && !hideBottomRightControls && (
         <div className="fixed bottom-5 right-4 z-20 flex flex-col items-end gap-2 sm:right-5">
+          {activeIsland === "world" && (
+            <div
+              role="group"
+              aria-label="主岛导览视角"
+              className={`flex items-center gap-0.5 rounded-full border p-1 shadow-sm backdrop-blur-md ${pillSurface}`}
+            >
+              {SCENIC_VIEWS.map((viewId) => {
+                const active = scenicView === viewId;
+                return (
+                  <button
+                    key={viewId}
+                    type="button"
+                    onClick={() => setScenicView(viewId)}
+                    className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
+                      active
+                        ? isNight
+                          ? "bg-[#F3F1E9] font-semibold text-[#202622]"
+                          : "bg-[#202622] font-semibold text-white"
+                        : isNight
+                          ? "text-stone-300 hover:bg-white/10"
+                          : "text-stone-600 hover:bg-[#EFECE6]"
+                    }`}
+                  >
+                    {SCENIC_VIEW_META[viewId].label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
           {showQualityPanel && (
             <div
               className={`rounded-2xl border p-2.5 shadow-lg backdrop-blur-md ${
                 isNight
-                  ? "border-white/15 bg-[#202622]/95 text-[#F3F1E9]"
-                  : "border-[#D9D0BB] bg-white/95 text-[#202622]"
+                  ? "border-white/15 bg-[#202622]/90 text-[#F3F1E9]"
+                  : "border-[#D9D0BB] bg-white/92 text-[#202622]"
               }`}
             >
               <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-stone-400">

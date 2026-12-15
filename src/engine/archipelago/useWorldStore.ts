@@ -8,13 +8,14 @@ import {
   canTransitionCamera,
   type CameraMode,
   type IslandId,
+  type ScenicViewId,
 } from "@/engine/archipelago/cameraMachine";
 import type {
   EnvironmentPresetId,
   QualityTier,
 } from "@/engine/archipelago/environmentPresets";
 
-export type { IslandId, CameraMode };
+export type { IslandId, CameraMode, ScenicViewId };
 
 interface WorldState {
   activeIsland: IslandId;
@@ -24,6 +25,7 @@ interface WorldState {
   hoveredIsland: IslandId | null;
   activeGrowthStage: string | null;
 
+  scenicView: ScenicViewId;
   cameraMode: CameraMode;
   cameraRequestId: number;
   environmentPreset: EnvironmentPresetId;
@@ -33,6 +35,7 @@ interface WorldState {
   sceneError: string | null;
 
   flyToIsland: (island: IslandId) => void;
+  setScenicView: (view: ScenicViewId) => void;
   selectProject: (slug: ProjectSlug, flyToPortfolio?: boolean) => void;
   setGrowthStage: (stageId: string | null) => void;
   openBlogPost: (slug: string | null) => void;
@@ -64,6 +67,7 @@ export const useWorldStore = create<WorldState>((set, get) => ({
   hoveredIsland: null,
   activeGrowthStage: null,
 
+  scenicView: "overview",
   cameraMode: "intro",
   cameraRequestId: 0,
   environmentPreset: "day",
@@ -76,6 +80,7 @@ export const useWorldStore = create<WorldState>((set, get) => ({
     set((state) => ({
       activeGrowthStage: stageId,
       activeIsland: "growth",
+      scenicView: "mountains",
       cameraMode: "focus",
       cameraRequestId: state.cameraRequestId + 1,
     })),
@@ -89,10 +94,17 @@ export const useWorldStore = create<WorldState>((set, get) => ({
             ? "overview"
             : "return"
           : "focus";
+      const nextScenic: ScenicViewId =
+        island === "hub"
+          ? "residence"
+          : island === "growth"
+            ? "mountains"
+            : "overview";
       return {
         activeIsland: island,
         activePostSlug: null,
         resumeDrawerOpen: false,
+        scenicView: nextScenic,
         cameraMode: canTransitionCamera(state.cameraMode, nextMode)
           ? nextMode
           : "overview",
@@ -100,6 +112,16 @@ export const useWorldStore = create<WorldState>((set, get) => ({
       };
     });
   },
+
+  setScenicView: (view) =>
+    set((state) => ({
+      activeIsland: "world",
+      activePostSlug: null,
+      resumeDrawerOpen: false,
+      scenicView: view,
+      cameraMode: view === "overview" ? "overview" : "focus",
+      cameraRequestId: state.cameraRequestId + 1,
+    })),
 
   selectProject: (slug, flyToPortfolio = true) => {
     useArchStore.getState().resetOverview();
@@ -131,7 +153,9 @@ export const useWorldStore = create<WorldState>((set, get) => ({
       cameraMode: open
         ? "content"
         : state.activeIsland === "world"
-          ? "overview"
+          ? state.scenicView === "overview"
+            ? "overview"
+            : "focus"
           : "focus",
       cameraRequestId: state.cameraRequestId + 1,
     })),
@@ -181,7 +205,11 @@ export const useWorldStore = create<WorldState>((set, get) => ({
       activeIsland: "world",
       activePostSlug: null,
       resumeDrawerOpen: false,
-      cameraMode: state.activeIsland === "world" ? "overview" : "return",
+      scenicView: "overview",
+      cameraMode:
+        state.activeIsland === "world" && state.scenicView === "overview"
+          ? "overview"
+          : "return",
       cameraRequestId: state.cameraRequestId + 1,
     }));
   },
@@ -235,7 +263,7 @@ export const useWorldStore = create<WorldState>((set, get) => ({
       set((s) => ({ cameraRequestId: s.cameraRequestId + 1 }));
       return;
     }
-    if (state.activeIsland !== "world") {
+    if (state.activeIsland !== "world" || state.scenicView !== "overview") {
       state.returnToOverview();
       return;
     }

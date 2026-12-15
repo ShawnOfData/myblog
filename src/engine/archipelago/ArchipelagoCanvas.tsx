@@ -14,8 +14,10 @@ import {
 } from "@react-three/drei";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
-import { mlTutorArchSpec } from "@/data/architectures/ml-tutor.arch";
-import { veteranPlatformArchSpec } from "@/data/architectures/veteran-platform.arch";
+import {
+  portfolioProjectMap,
+  portfolioProjects,
+} from "@/data/architectures";
 import { useArchStore } from "@/engine/arch3d/store/useArchStore";
 import {
   useWorldStore,
@@ -39,10 +41,9 @@ export interface ArchipelagoPostSummary {
 
 const ISLAND_CENTERS: Record<Exclude<IslandId, "world">, [number, number, number]> = {
   hub: [0, 0, 0],
-  "ml-tutor": [12.5, 0, -12.5],
-  "veteran-platform": [-12.5, 0, 12.5],
+  portfolio: [12.5, 0, -12.5],
   library: [-11.5, 0, -11.5],
-  growth: [11.5, 0, 11.5],
+  growth: [-11.5, 0, 11.5],
 };
 
 const HUB_TECH_TILES: { label: string; color: string; pos: [number, number, number] }[] = [
@@ -199,7 +200,7 @@ function VinylTurntable({ isFocused }: { isFocused: boolean }) {
   );
 }
 
-/** South-East Island: Growth Path — ascending stepping stones C → Java → Python → AI·Full-stack */
+/** West Island: Growth Path — ascending stepping stones C → Java → Python → AI·Full-stack */
 function GrowthPathIsland({
   isWorldOverview,
   isFocused,
@@ -680,6 +681,7 @@ function ArchipelagoCameraRig() {
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const { camera, size } = useThree();
   const activeIsland = useWorldStore((s) => s.activeIsland);
+  const activeProjectSlug = useWorldStore((s) => s.activeProjectSlug);
   const expandedMacroId = useArchStore((s) => s.expandedMacroId);
 
   const { targetVec, targetZoom } = useMemo(() => {
@@ -687,10 +689,10 @@ function ArchipelagoCameraRig() {
     const h = size.height;
 
     if (activeIsland === "world") {
-      const z = Math.min(w / 56, h / 27);
+      const z = Math.min(w / 54, h / 25);
       return {
-        targetVec: new THREE.Vector3(0, 0, 0),
-        targetZoom: Math.max(13, Math.min(28, z)),
+        targetVec: new THREE.Vector3(0.5, 0, -2.5),
+        targetZoom: Math.max(15, Math.min(29, z)),
       };
     }
 
@@ -721,10 +723,9 @@ function ArchipelagoCameraRig() {
       };
     }
 
-    // Focused on one of the two 3D C4 project islands
-    const center = ISLAND_CENTERS[activeIsland];
-    const spec =
-      activeIsland === "ml-tutor" ? mlTutorArchSpec : veteranPlatformArchSpec;
+    // Focused on the unified Portfolio Exhibition Island (active project's 5-diamond C4 architecture)
+    const center = ISLAND_CENTERS.portfolio;
+    const spec = portfolioProjectMap[activeProjectSlug].spec;
     let tx = center[0];
     let ty = 0.25;
     let tz = center[2];
@@ -750,7 +751,7 @@ function ArchipelagoCameraRig() {
       targetVec: new THREE.Vector3(tx, ty, tz),
       targetZoom: Math.max(24, Math.min(48, z)),
     };
-  }, [activeIsland, expandedMacroId, size.width, size.height]);
+  }, [activeIsland, activeProjectSlug, expandedMacroId, size.width, size.height]);
 
   useFrame((_, delta) => {
     const step = Math.min(1, delta * 4.8);
@@ -789,15 +790,18 @@ export default function ArchipelagoCanvas({
 }) {
   const {
     activeIsland,
+    activeProjectSlug,
     activePostSlug,
     activeGrowthStage,
     flyToIsland,
+    selectProject,
     openBlogPost,
     setResumeDrawerOpen,
     setGrowthStage,
   } = useWorldStore();
 
   const isWorld = activeIsland === "world";
+  const activeProject = portfolioProjectMap[activeProjectSlug];
 
   return (
     <div className="h-full w-full bg-[#F6F5F0]">
@@ -869,19 +873,9 @@ export default function ArchipelagoCanvas({
         />
 
         {/* Inter-Island Data Transit Bridges */}
-        <TransitBridge from={ISLAND_CENTERS.hub} to={ISLAND_CENTERS["ml-tutor"]} color="#15803D" />
-        <TransitBridge from={ISLAND_CENTERS.hub} to={ISLAND_CENTERS["veteran-platform"]} color="#2563EB" />
+        <TransitBridge from={ISLAND_CENTERS.hub} to={ISLAND_CENTERS.portfolio} color={activeProject.accent} />
         <TransitBridge from={ISLAND_CENTERS.hub} to={ISLAND_CENTERS.library} color="#D97706" />
         <TransitBridge from={ISLAND_CENTERS.hub} to={ISLAND_CENTERS.growth} color="#78716C" />
-
-        {/* Island 5: South-East Growth Path */}
-        <GrowthPathIsland
-          isWorldOverview={isWorld}
-          isFocused={activeIsland === "growth"}
-          activeStageId={activeGrowthStage}
-          onSelectIsland={() => flyToIsland("growth")}
-          onSelectStage={(id) => setGrowthStage(id)}
-        />
 
         {/* Island 1: Center Developer Hub */}
         <DeveloperHubIsland
@@ -891,30 +885,28 @@ export default function ArchipelagoCanvas({
           onOpenResume={() => setResumeDrawerOpen(true)}
         />
 
-        {/* Island 2: East Project Island — ML-Tutor 5-Diamond C4 System */}
+        {/* Island 2: East Unified Portfolio Exhibition Island */}
         <IsometricProjectCluster
-          spec={mlTutorArchSpec}
-          origin={ISLAND_CENTERS["ml-tutor"]}
-          islandTitle="01 机器学习智能助教"
-          islandSubtitle="MRR 0.375→0.596 · 429页知识库"
-          islandTint="#EEF6F0"
-          islandBorder="#5B9A68"
-          isFocusedIsland={activeIsland === "ml-tutor"}
+          spec={activeProject.spec}
+          origin={ISLAND_CENTERS.portfolio}
+          islandTitle="个人作品集"
+          islandSubtitle="点击进入 3D 架构展台 · 支持多项目切换 →"
+          islandTint={activeProject.tint}
+          islandBorder={activeProject.border}
+          isFocusedIsland={activeIsland === "portfolio"}
           isWorldOverview={isWorld}
-          onSelectIsland={() => flyToIsland("ml-tutor")}
+          onSelectIsland={() => flyToIsland("portfolio")}
+          projects={portfolioProjects}
+          onSelectProject={(slug) => selectProject(slug, true)}
         />
 
-        {/* Island 3: West Project Island — Veteran Platform 7,000+ QPS System */}
-        <IsometricProjectCluster
-          spec={veteranPlatformArchSpec}
-          origin={ISLAND_CENTERS["veteran-platform"]}
-          islandTitle="02 退役士兵高并发平台"
-          islandSubtitle="7,000+ QPS · Spring Boot + Redis"
-          islandTint="#EEF5FF"
-          islandBorder="#528BFF"
-          isFocusedIsland={activeIsland === "veteran-platform"}
+        {/* Island 3: West Growth Path */}
+        <GrowthPathIsland
           isWorldOverview={isWorld}
-          onSelectIsland={() => flyToIsland("veteran-platform")}
+          isFocused={activeIsland === "growth"}
+          activeStageId={activeGrowthStage}
+          onSelectIsland={() => flyToIsland("growth")}
+          onSelectStage={(id) => setGrowthStage(id)}
         />
 
         {/* Island 4: North Engineering Library & Resume Archive */}

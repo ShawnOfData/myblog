@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
   Html,
@@ -15,6 +15,10 @@ import type {
   MacroModuleSpec,
   SubModuleSpec,
 } from "@/schemas/architecture.schema";
+import type {
+  PortfolioProjectMeta,
+  ProjectSlug,
+} from "@/data/architectures";
 import { useArchStore } from "@/engine/arch3d/store/useArchStore";
 
 function createRoundedSquareXZ(size: number, radius: number, segments = 8) {
@@ -224,12 +228,13 @@ function ClusterEdge({
     sVec.y = 0.06;
     eVec.y = 0.06;
 
-    const curvature = hasReverse ? 0.32 : 0.14;
+    const isXAxisEdge = !hasReverse && Math.abs(unit.x) > 0.8 && Math.abs(unit.z) < 0.25;
+    const curvature = hasReverse ? 0.32 : isXAxisEdge ? -2.25 : 0.14;
     const mVec = sVec.clone().add(eVec).multiplyScalar(0.5).addScaledVector(perp, curvature);
     mVec.y = 0.07;
 
     const bezier = new THREE.QuadraticBezierCurve3(sVec, mVec, eVec);
-    const lVec = bezier.getPoint(hasReverse ? 0.36 : 0.5);
+    const lVec = bezier.getPoint(hasReverse ? 0.36 : isXAxisEdge ? 0.64 : 0.5);
     const tangent = bezier.getTangent(0.98).normalize();
     const quat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), tangent);
 
@@ -383,6 +388,8 @@ export function IsometricProjectCluster({
   isFocusedIsland,
   isWorldOverview,
   onSelectIsland,
+  projects,
+  onSelectProject,
 }: {
   spec: ArchitectureSpec;
   origin: [number, number, number];
@@ -393,6 +400,8 @@ export function IsometricProjectCluster({
   isFocusedIsland: boolean;
   isWorldOverview: boolean;
   onSelectIsland: () => void;
+  projects?: PortfolioProjectMeta[];
+  onSelectProject?: (slug: ProjectSlug) => void;
 }) {
   const {
     expandedMacroId,
@@ -406,6 +415,27 @@ export function IsometricProjectCluster({
     focusMacro,
     selectSubModule,
   } = useArchStore();
+
+  const stageRef = useRef<THREE.Group>(null);
+  const swapLiftRef = useRef(0);
+
+  useEffect(() => {
+    swapLiftRef.current = -0.32;
+  }, [spec.slug]);
+
+  useFrame((_, delta) => {
+    if (!stageRef.current) return;
+    if (Math.abs(swapLiftRef.current) > 0.002) {
+      swapLiftRef.current = THREE.MathUtils.lerp(
+        swapLiftRef.current,
+        0,
+        Math.min(1, delta * 7.5)
+      );
+      stageRef.current.position.y = swapLiftRef.current;
+    } else if (stageRef.current.position.y !== 0) {
+      stageRef.current.position.y = 0;
+    }
+  });
 
   const { geom: islandBaseGeom, perimeter3d: islandPerimeter } = useMemo(
     () => createRoundedSquareXZ(16.4, 1.35, 10),
@@ -478,33 +508,118 @@ export function IsometricProjectCluster({
         opacity={0.7}
       />
 
-      {/* Semantic Zoom: In World Overview show ONE bold clean Island Landmark Pill */}
+      {/* Semantic Zoom: In World Overview show ONE bold clean Portfolio Landmark Card */}
       {isWorldOverview && (
-        <Html center position={[0, 2.3, 0]} zIndexRange={[20, 0]}>
-          <button
-            type="button"
+        <Html center position={[0, 2.35, 0]} zIndexRange={[20, 0]}>
+          <div
             onClick={(e) => {
               e.stopPropagation();
               onSelectIsland();
             }}
-            className="group whitespace-nowrap rounded-2xl border border-[#E5E2DA] bg-white/95 px-4 py-2.5 text-left shadow-md backdrop-blur transition hover:-translate-y-0.5 hover:border-stone-400 hover:shadow-lg"
+            className="group cursor-pointer whitespace-nowrap rounded-2xl border border-[#E5E2DA] bg-white/95 px-4 py-2.5 text-left shadow-md backdrop-blur transition hover:-translate-y-0.5 hover:border-stone-400 hover:shadow-lg"
           >
-            <div className="flex items-center gap-2">
-              <span
-                className="h-2 w-2 rounded-full"
-                style={{ backgroundColor: islandBorder }}
-              />
-              <span className="text-xs font-extrabold text-stone-900">
-                {islandTitle}
-              </span>
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: islandBorder }}
+                />
+                <span className="text-xs font-extrabold text-stone-900">
+                  {islandTitle}
+                </span>
+              </div>
+              {projects && projects.length > 1 && (
+                <span className="rounded-full bg-[#F3F1EC] px-1.5 py-0.5 text-[10px] font-semibold text-stone-600">
+                  {projects.length} 个项目
+                </span>
+              )}
             </div>
             <div className="mt-0.5 text-[11px] text-stone-500">
-              {islandSubtitle} · 点击进入 3D 架构 →
+              {islandSubtitle}
             </div>
-          </button>
+            {projects && projects.length > 1 && onSelectProject && (
+              <div className="mt-2 flex items-center gap-1.5 border-t border-[#EFECE6] pt-2">
+                {projects.map((p) => {
+                  const isCurrent = p.slug === spec.slug;
+                  return (
+                    <button
+                      key={p.slug}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onSelectProject(p.slug);
+                      }}
+                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-semibold transition ${
+                        isCurrent
+                          ? "border-stone-800 bg-stone-900 text-white"
+                          : "border-[#E5E2DA] bg-[#FAF9F5] text-stone-700 hover:border-stone-400 hover:bg-white"
+                      }`}
+                    >
+                      <span
+                        className="h-1.5 w-1.5 rounded-full"
+                        style={{ backgroundColor: isCurrent ? "#FFFFFF" : p.accent }}
+                      />
+                      {p.pillLabel}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </Html>
       )}
 
+      {/* Tactile 3D Exhibit Selector Plinth on Front Apex of the Portfolio Slab */}
+      {projects && projects.length > 1 && onSelectProject && (
+        <group position={[5.35, 0.02, 5.35]} rotation={[0, Math.PI / 4, 0]}>
+          <RoundedBox
+            args={[projects.length * 1.15 + 0.55, 0.14, 1.05]}
+            radius={0.05}
+            smoothness={4}
+            position={[0, 0.07, 0]}
+            castShadow
+            receiveShadow
+          >
+            <meshStandardMaterial color="#FFFFFF" roughness={0.28} metalness={0.04} />
+          </RoundedBox>
+          {projects.map((p, idx) => {
+            const isActive = p.slug === spec.slug;
+            const xOffset = (idx - (projects.length - 1) / 2) * 1.12;
+            return (
+              <group
+                key={p.slug}
+                position={[xOffset, isActive ? 0.2 : 0.14, 0]}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelectProject(p.slug);
+                }}
+                onPointerOver={(e) => {
+                  e.stopPropagation();
+                  document.body.style.cursor = "pointer";
+                }}
+                onPointerOut={(e) => {
+                  e.stopPropagation();
+                  document.body.style.cursor = "auto";
+                }}
+              >
+                <RoundedBox args={[0.88, 0.16, 0.68]} radius={0.04} smoothness={4} castShadow>
+                  <meshStandardMaterial color="#FFFFFF" roughness={0.22} metalness={0.05} />
+                </RoundedBox>
+                <RoundedBox args={[0.72, 0.05, 0.52]} radius={0.02} position={[0, 0.095, 0]}>
+                  <meshStandardMaterial
+                    color={p.accent}
+                    roughness={0.32}
+                    emissive={p.accent}
+                    emissiveIntensity={isActive ? 0.3 : 0}
+                  />
+                </RoundedBox>
+              </group>
+            );
+          })}
+        </group>
+      )}
+
+      <group ref={stageRef}>
       {/* Edges */}
       {spec.edges.map((edge) => {
         const fromMod = moduleMap.get(edge.from);
@@ -663,6 +778,7 @@ export function IsometricProjectCluster({
           </group>
         );
       })}
+      </group>
     </group>
   );
 }

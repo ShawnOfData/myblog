@@ -24,8 +24,10 @@ import {
   User,
   X,
 } from "lucide-react";
-import { mlTutorArchSpec } from "@/data/architectures/ml-tutor.arch";
-import { veteranPlatformArchSpec } from "@/data/architectures/veteran-platform.arch";
+import {
+  portfolioProjectMap,
+  portfolioProjects,
+} from "@/data/architectures";
 import { candidateProfile, type RoleTrackKey } from "@/data/profile";
 import type { ArchitectureInsightSpec } from "@/schemas/architecture.schema";
 import { useArchStore } from "@/engine/arch3d/store/useArchStore";
@@ -63,9 +65,8 @@ const softBadgeTones: Record<ArchitectureInsightSpec["badgeTone"], string> = {
 const DOCK_ITEMS: { id: IslandId; label: string }[] = [
   { id: "world", label: "全景群岛" },
   { id: "hub", label: "个人主岛" },
+  { id: "portfolio", label: "个人作品集" },
   { id: "growth", label: "成长之路" },
-  { id: "ml-tutor", label: "01 AI助教" },
-  { id: "veteran-platform", label: "02 高并发平台" },
   { id: "library", label: "工程文献馆" },
 ];
 
@@ -89,10 +90,12 @@ export default function SpatialArchipelagoExperience({
 }) {
   const {
     activeIsland,
+    activeProjectSlug,
     activePostSlug,
     resumeDrawerOpen,
     activeGrowthStage,
     flyToIsland,
+    selectProject,
     openBlogPost,
     setResumeDrawerOpen,
     setGrowthStage,
@@ -120,11 +123,12 @@ export default function SpatialArchipelagoExperience({
   const [resumeTrack, setResumeTrack] = useState<RoleTrackKey>("java_fullstack");
   const [showQAForMacro, setShowQAForMacro] = useState<string | null>(null);
 
-  const activeProjectSpec = useMemo(() => {
-    if (activeIsland === "ml-tutor") return mlTutorArchSpec;
-    if (activeIsland === "veteran-platform") return veteranPlatformArchSpec;
-    return null;
-  }, [activeIsland]);
+  const activeProjectMeta = useMemo(() => {
+    if (activeIsland !== "portfolio") return null;
+    return portfolioProjectMap[activeProjectSlug];
+  }, [activeIsland, activeProjectSlug]);
+
+  const activeProjectSpec = activeProjectMeta?.spec ?? null;
 
   const activeScenario = useMemo(() => {
     if (!activeProjectSpec || !activeScenarioId) return null;
@@ -295,7 +299,7 @@ export default function SpatialArchipelagoExperience({
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 10 }}
-            className="pointer-events-none fixed bottom-5 left-1/2 z-20 -translate-x-1/2"
+            className="pointer-events-none fixed inset-x-0 bottom-5 z-20 flex justify-center px-4"
           >
             <div className="inline-flex items-center gap-2 rounded-full border border-[#E5E2DA] bg-white/90 px-4 py-1.5 text-xs text-stone-600 shadow-sm backdrop-blur-md">
               <Globe className="h-3.5 w-3.5 text-emerald-700" />
@@ -369,51 +373,92 @@ export default function SpatialArchipelagoExperience({
         )}
       </AnimatePresence>
 
-      {/* Project Island Overlay: Top Scenario Pills + Soft Right Comper Sidebar */}
+      {/* Portfolio Island Overlay: Project Switcher + Scenario Pills + Soft Right Comper Sidebar */}
       <AnimatePresence>
-        {activeProjectSpec && !resumeDrawerOpen && (
+        {activeProjectSpec && activeProjectMeta && !resumeDrawerOpen && (
           <>
-            {/* Top-Left Scenario Flow Pills & 3D/2D Toggle */}
+            {/* Top-Left Portfolio Project Switcher + Scenario Flow Pills & 3D/2D Toggle */}
             <motion.div
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              className="fixed left-4 top-16 z-20 flex flex-wrap items-center gap-1.5 sm:left-5"
+              className="fixed left-4 top-16 z-20 flex flex-col items-start gap-2 sm:left-5"
             >
-              {activeProjectSpec.scenarios.map((sc) => {
-                const active = activeScenarioId === sc.id;
-                return (
-                  <button
-                    key={sc.id}
-                    type="button"
-                    onClick={() => startScenario(active ? null : sc.id)}
-                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium shadow-2xs backdrop-blur-md transition ${
-                      active
-                        ? "border-stone-900 bg-stone-900 text-white"
-                        : "border-[#E5E2DA] bg-white/90 text-stone-700 hover:bg-white"
-                    }`}
-                  >
-                    <Play className="h-2.5 w-2.5 fill-current" />
-                    {sc.name}
-                  </button>
-                );
-              })}
-
-              <button
-                type="button"
-                onClick={() => setViewMode(viewMode === "3d" ? "2d" : "3d")}
-                className="inline-flex items-center gap-1 rounded-full border border-[#E5E2DA] bg-white/90 px-2.5 py-1 text-[11px] font-medium text-stone-600 shadow-2xs backdrop-blur-md hover:bg-white"
+              {/* Unified Portfolio Project Switcher */}
+              <div
+                role="tablist"
+                aria-label="个人作品集项目切换"
+                className="flex flex-wrap items-center gap-1 rounded-full border border-[#E5E2DA] bg-white/92 p-1 shadow-sm backdrop-blur-md"
               >
-                {viewMode === "3d" ? (
-                  <>
-                    <GitBranch className="h-3 w-3" /> 2D 拓扑
-                  </>
-                ) : (
-                  <>
-                    <Box className="h-3 w-3" /> 3D 等轴测
-                  </>
-                )}
-              </button>
+                {portfolioProjects.map((proj) => {
+                  const selected = activeProjectSlug === proj.slug;
+                  return (
+                    <button
+                      key={proj.slug}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      onClick={() => {
+                        setShowQAForMacro(null);
+                        selectProject(proj.slug, true);
+                      }}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs transition ${
+                        selected
+                          ? "bg-stone-900 font-semibold text-white shadow-2xs"
+                          : "font-medium text-stone-600 hover:bg-[#EFECE6] hover:text-stone-900"
+                      }`}
+                    >
+                      <span
+                        className="h-1.5 w-1.5 rounded-full"
+                        style={{
+                          backgroundColor: selected ? "#FFFFFF" : proj.accent,
+                        }}
+                      />
+                      <span>
+                        {proj.code} {proj.shortName}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Scenario Flow Pills & 3D/2D Toggle */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {activeProjectSpec.scenarios.map((sc) => {
+                  const active = activeScenarioId === sc.id;
+                  return (
+                    <button
+                      key={sc.id}
+                      type="button"
+                      onClick={() => startScenario(active ? null : sc.id)}
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium shadow-2xs backdrop-blur-md transition ${
+                        active
+                          ? "border-stone-900 bg-stone-900 text-white"
+                          : "border-[#E5E2DA] bg-white/90 text-stone-700 hover:bg-white"
+                      }`}
+                    >
+                      <Play className="h-2.5 w-2.5 fill-current" />
+                      {sc.name}
+                    </button>
+                  );
+                })}
+
+                <button
+                  type="button"
+                  onClick={() => setViewMode(viewMode === "3d" ? "2d" : "3d")}
+                  className="inline-flex items-center gap-1 rounded-full border border-[#E5E2DA] bg-white/90 px-2.5 py-1 text-[11px] font-medium text-stone-600 shadow-2xs backdrop-blur-md hover:bg-white"
+                >
+                  {viewMode === "3d" ? (
+                    <>
+                      <GitBranch className="h-3 w-3" /> 2D 拓扑
+                    </>
+                  ) : (
+                    <>
+                      <Box className="h-3 w-3" /> 3D 等轴测
+                    </>
+                  )}
+                </button>
+              </div>
             </motion.div>
 
             {/* Bottom-Left Scenario Step Player */}
@@ -486,7 +531,7 @@ export default function SpatialArchipelagoExperience({
               <div className="rounded-2xl border border-[#E5E2DA] bg-white/92 p-3.5 shadow-sm backdrop-blur-md">
                 <div className="flex items-center justify-between">
                   <span className="text-[10.5px] font-bold uppercase tracking-wider text-stone-400">
-                    C1 架构洞察 · {activeProjectSpec.slug === "ml-tutor" ? "AI助教" : "高并发平台"}
+                    C1 架构洞察 · {activeProjectMeta.code} {activeProjectMeta.shortName}
                   </span>
                   {activeProjectSpec.slug === "ml-tutor" && (
                     <Link

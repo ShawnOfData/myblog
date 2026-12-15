@@ -1,29 +1,33 @@
 import { create } from "zustand";
 import { useArchStore } from "@/engine/arch3d/store/useArchStore";
-import { architectureRegistry } from "@/data/architectures";
+import {
+  architectureRegistry,
+  type ProjectSlug,
+} from "@/data/architectures";
 
 export type IslandId =
   | "world"
   | "hub"
+  | "portfolio"
   | "growth"
-  | "ml-tutor"
-  | "veteran-platform"
   | "library";
 
 interface WorldState {
   activeIsland: IslandId;
+  activeProjectSlug: ProjectSlug;
   activePostSlug: string | null;
   resumeDrawerOpen: boolean;
   hoveredIsland: IslandId | null;
   activeGrowthStage: string | null;
 
   flyToIsland: (island: IslandId) => void;
+  selectProject: (slug: ProjectSlug, flyToPortfolio?: boolean) => void;
   setGrowthStage: (stageId: string | null) => void;
   openBlogPost: (slug: string | null) => void;
   setResumeDrawerOpen: (open: boolean) => void;
   setHoveredIsland: (island: IslandId | null) => void;
   jumpFromPostToNode: (
-    projectSlug: "ml-tutor" | "veteran-platform",
+    projectSlug: ProjectSlug,
     nodeId: string,
     scenarioId?: string
   ) => void;
@@ -31,6 +35,7 @@ interface WorldState {
 
 export const useWorldStore = create<WorldState>((set) => ({
   activeIsland: "world",
+  activeProjectSlug: "ml-tutor",
   activePostSlug: null,
   resumeDrawerOpen: false,
   hoveredIsland: null,
@@ -43,9 +48,19 @@ export const useWorldStore = create<WorldState>((set) => ({
     useArchStore.getState().resetOverview();
     set({
       activeIsland: island,
-      activePostSlug: island === "library" ? null : null,
+      activePostSlug: null,
       resumeDrawerOpen: false,
     });
+  },
+
+  selectProject: (slug, flyToPortfolio = true) => {
+    useArchStore.getState().resetOverview();
+    set((state) => ({
+      activeProjectSlug: slug,
+      activeIsland: flyToPortfolio ? "portfolio" : state.activeIsland,
+      activePostSlug: null,
+      resumeDrawerOpen: false,
+    }));
   },
 
   openBlogPost: (slug) =>
@@ -58,7 +73,7 @@ export const useWorldStore = create<WorldState>((set) => ({
   setResumeDrawerOpen: (open) =>
     set({
       resumeDrawerOpen: open,
-      activePostSlug: open ? null : null,
+      activePostSlug: null,
     }),
 
   setHoveredIsland: (island) => set({ hoveredIsland: island }),
@@ -70,7 +85,8 @@ export const useWorldStore = create<WorldState>((set) => ({
       useArchStore.getState().applyDeepLink(spec, nodeId, scenarioId ?? null);
     }
     set({
-      activeIsland: projectSlug,
+      activeIsland: "portfolio",
+      activeProjectSlug: projectSlug,
       activePostSlug: null,
       resumeDrawerOpen: false,
     });

@@ -83,7 +83,7 @@ export const veteranPlatformArchSpec: ArchitectureSpec = {
       name: "Vue3 移动与管理端",
       subtitle: "三步注册 / 档案填报 / 荣誉排行",
       accentColor: "#D97706",
-      position: [-5.6, 0, -0.5],
+      position: [-6.1, 0, -0.5],
       position2D: [40, 60],
       headlineMetric: "服务 200+ 退役大学生",
       summary:
@@ -177,7 +177,7 @@ export const veteranPlatformArchSpec: ArchitectureSpec = {
       name: "Nginx & Docker 编排",
       subtitle: "反向代理 / 静态托管 / 一键部署",
       accentColor: "#6D28D9",
-      position: [-0.5, 0, -5.6],
+      position: [-0.5, 0, -6.1],
       position2D: [650, 60],
       headlineMetric: "Docker Compose 全量部署",
       summary:
@@ -224,7 +224,7 @@ export const veteranPlatformArchSpec: ArchitectureSpec = {
       name: "MySQL 8.0 & JMeter 调优",
       subtitle: "库表建模 / 6类压测 / 连接池扩池",
       accentColor: "#2563EB",
-      position: [5.6, 0, -0.3],
+      position: [6.1, 0, -0.3],
       position2D: [650, 310],
       headlineMetric: "80并发瓶颈 → 7,000+ QPS",
       summary:
@@ -271,7 +271,7 @@ export const veteranPlatformArchSpec: ArchitectureSpec = {
       name: "Redis 鉴权与防刷层",
       subtitle: "JWT双端隔离 / 60s 10次限流",
       accentColor: "#047857",
-      position: [-0.3, 0, 5.6],
+      position: [-0.3, 0, 6.1],
       position2D: [340, 340],
       headlineMetric: "双端 Token 隔离 + 60s/10次限流",
       summary:

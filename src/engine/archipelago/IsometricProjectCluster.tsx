@@ -170,14 +170,16 @@ function SculptureMiniature({
 function PulseBeads({
   curve,
   color,
+  reducedMotion,
 }: {
   curve: THREE.QuadraticBezierCurve3;
   color: string;
+  reducedMotion: boolean;
 }) {
   const b0 = useRef<THREE.Mesh>(null);
   const b1 = useRef<THREE.Mesh>(null);
   useFrame(({ clock }) => {
-    const t0 = (clock.getElapsedTime() * 0.44) % 1;
+    const t0 = reducedMotion ? 0.35 : (clock.getElapsedTime() * 0.44) % 1;
     const t1 = (t0 + 0.5) % 1;
     if (b0.current) curve.getPoint(t0, b0.current.position);
     if (b1.current) curve.getPoint(t1, b1.current.position);
@@ -204,6 +206,7 @@ function ClusterEdge({
   isFocusedIsland,
   isActive,
   isDimmed,
+  reducedMotion,
 }: {
   edge: MacroEdgeSpec;
   fromMod: MacroModuleSpec;
@@ -212,6 +215,7 @@ function ClusterEdge({
   isFocusedIsland: boolean;
   isActive: boolean;
   isDimmed: boolean;
+  reducedMotion: boolean;
 }) {
   const { start, mid, end, labelPos, arrowQuat, curve } = useMemo(() => {
     const pA = new THREE.Vector3(...fromMod.position);
@@ -284,7 +288,9 @@ function ClusterEdge({
           </div>
         </Html>
       )}
-      {isFocusedIsland && isActive && <PulseBeads curve={curve} color={baseColor} />}
+      {isFocusedIsland && isActive && (
+        <PulseBeads curve={curve} color={baseColor} reducedMotion={reducedMotion} />
+      )}
     </group>
   );
 }
@@ -390,6 +396,8 @@ export function IsometricProjectCluster({
   onSelectIsland,
   projects,
   onSelectProject,
+  reducedMotion = false,
+  isDarkScene = false,
 }: {
   spec: ArchitectureSpec;
   origin: [number, number, number];
@@ -402,6 +410,8 @@ export function IsometricProjectCluster({
   onSelectIsland: () => void;
   projects?: PortfolioProjectMeta[];
   onSelectProject?: (slug: ProjectSlug) => void;
+  reducedMotion?: boolean;
+  isDarkScene?: boolean;
 }) {
   const {
     expandedMacroId,
@@ -420,11 +430,16 @@ export function IsometricProjectCluster({
   const swapLiftRef = useRef(0);
 
   useEffect(() => {
-    swapLiftRef.current = -0.32;
-  }, [spec.slug]);
+    swapLiftRef.current = reducedMotion ? 0 : -0.32;
+  }, [spec.slug, reducedMotion]);
 
   useFrame((_, delta) => {
     if (!stageRef.current) return;
+    if (reducedMotion) {
+      stageRef.current.position.y = 0;
+      swapLiftRef.current = 0;
+      return;
+    }
     if (Math.abs(swapLiftRef.current) > 0.002) {
       swapLiftRef.current = THREE.MathUtils.lerp(
         swapLiftRef.current,
@@ -445,6 +460,13 @@ export function IsometricProjectCluster({
     () => createRoundedSquareXZ(3.12, 0.38, 10),
     []
   );
+
+  useEffect(() => {
+    return () => {
+      islandBaseGeom.dispose();
+      diamondGeom.dispose();
+    };
+  }, [islandBaseGeom, diamondGeom]);
 
   const currentStep = useMemo(() => {
     if (!isFocusedIsland || !activeScenarioId) return null;
@@ -651,6 +673,7 @@ export function IsometricProjectCluster({
             isFocusedIsland={isFocusedIsland}
             isActive={isActive}
             isDimmed={isDimmed}
+            reducedMotion={reducedMotion}
           />
         );
       })}
@@ -751,7 +774,11 @@ export function IsometricProjectCluster({
                   }}
                   className={`text-left transition-opacity ${isDimmed ? "opacity-35" : "opacity-100"}`}
                 >
-                  <div className="whitespace-nowrap text-[13px] font-bold leading-tight text-stone-900">
+                  <div
+                    className={`whitespace-nowrap text-[13px] font-bold leading-tight ${
+                      isDarkScene ? "text-stone-900 drop-shadow-[0_1px_1px_rgba(255,255,255,0.65)]" : "text-stone-900"
+                    }`}
+                  >
                     {mod.name}
                   </div>
                   <div className="mt-1 inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-stone-200/80 bg-white/95 px-2 py-0.5 text-[10.5px] font-semibold text-stone-700">

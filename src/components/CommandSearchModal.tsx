@@ -2,9 +2,9 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { BookOpen, Box, FileText, Search, X } from "lucide-react";
+import { BookOpen, Box, Compass, FileText, Search, X } from "lucide-react";
 import { useRoleStore } from "@/store/useRoleStore";
-import { mlTutorArchSpec } from "@/data/architectures/ml-tutor.arch";
+import { allArchitectures } from "@/data/architectures";
 
 export interface SearchablePostItem {
   slug: string;
@@ -41,27 +41,62 @@ export default function CommandSearchModal({
       title: string;
       sub: string;
       href: string;
-      kind: "arch" | "post" | "resume";
-    }[] = [];
+      kind: "arch" | "post" | "resume" | "page";
+    }[] = [
+      {
+        id: "page-about",
+        group: "站内页面",
+        title: "关于刘朔 · 教育背景、竞赛奖项与成长之路",
+        sub: "河北地质大学 · 数据科学与大数据技术 · GPA 前 10%",
+        href: "/about",
+        kind: "page",
+      },
+      {
+        id: "page-projects",
+        group: "站内页面",
+        title: "项目中心 · AI 助教 / 高并发平台 / 3D 作品集",
+        sub: "完整背景、系统架构、难点方案与评测指标",
+        href: "/projects",
+        kind: "page",
+      },
+      {
+        id: "page-skills",
+        group: "站内页面",
+        title: "技能矩阵 · AI Agent / Java 后端 / 全栈 / 压测运维",
+        sub: "与真实项目量化产出锚定",
+        href: "/skills",
+        kind: "page",
+      },
+      {
+        id: "page-contact",
+        group: "站内页面",
+        title: "联系方式与求职意向",
+        sub: "石家庄 / 北京 / 天津 · 2027 届校招与实习转正",
+        href: "/contact",
+        kind: "page",
+      },
+    ];
 
-    for (const m of mlTutorArchSpec.macroModules) {
-      list.push({
-        id: `m-${m.id}`,
-        group: "三维架构模块",
-        title: `${m.code} ${m.name}`,
-        sub: m.headlineMetric,
-        href: `/projects/ml-tutor?node=${m.id}`,
-        kind: "arch",
-      });
-      for (const s of m.subModules) {
+    for (const spec of allArchitectures) {
+      for (const m of spec.macroModules) {
         list.push({
-          id: `s-${s.id}`,
-          group: "子模块算子",
-          title: s.name,
-          sub: `${m.name} · ${s.modulePath}`,
-          href: `/projects/ml-tutor?node=${s.id}`,
+          id: `${spec.slug}-m-${m.id}`,
+          group: `${spec.title} · 架构模块`,
+          title: `${m.code} ${m.name}`,
+          sub: m.headlineMetric,
+          href: `/projects/${spec.slug}?node=${m.id}`,
           kind: "arch",
         });
+        for (const s of m.subModules) {
+          list.push({
+            id: `${spec.slug}-s-${s.id}`,
+            group: `${spec.title} · 子模块`,
+            title: s.name,
+            sub: `${m.name} · ${s.modulePath}`,
+            href: `/projects/${spec.slug}?node=${s.id}`,
+            kind: "arch",
+          });
+        }
       }
     }
 
@@ -86,13 +121,15 @@ export default function CommandSearchModal({
     });
 
     const q = query.trim().toLowerCase();
-    if (!q) return list.slice(0, 10);
+    if (!q) return list.slice(0, 12);
     return list
       .filter(
         (x) =>
-          x.title.toLowerCase().includes(q) || x.sub.toLowerCase().includes(q)
+          x.title.toLowerCase().includes(q) ||
+          x.sub.toLowerCase().includes(q) ||
+          x.group.toLowerCase().includes(q)
       )
-      .slice(0, 12);
+      .slice(0, 14);
   }, [posts, query]);
 
   if (!searchOpen) return null;
@@ -103,7 +140,7 @@ export default function CommandSearchModal({
       onClick={() => setSearchOpen(false)}
     >
       <div
-        className="w-full max-w-lg overflow-hidden rounded-2xl border border-[#E5E2DA] bg-white shadow-2xl"
+        className="w-full max-w-lg overflow-hidden rounded-2xl border border-[#D9D0BB] bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2.5 border-b border-[#ECEAE3] px-4 py-3">
@@ -112,7 +149,7 @@ export default function CommandSearchModal({
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="搜索 3D 架构节点、源码模块或技术博客..."
+            placeholder="搜索 3D 架构节点、项目、页面或技术博客..."
             className="flex-1 bg-transparent text-sm text-stone-900 outline-none placeholder:text-stone-400"
           />
           <button
@@ -138,13 +175,15 @@ export default function CommandSearchModal({
                   setSearchOpen(false);
                   router.push(item.href);
                 }}
-                className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition hover:bg-[#F7F6F2]"
+                className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition hover:bg-[#F3F1E9]"
               >
                 <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#E6E4DD] bg-[#FAF9F5] text-stone-600">
                   {item.kind === "arch" ? (
-                    <Box className="h-3.5 w-3.5 text-emerald-700" />
+                    <Box className="h-3.5 w-3.5 text-[#263C32]" />
                   ) : item.kind === "post" ? (
                     <BookOpen className="h-3.5 w-3.5 text-stone-700" />
+                  ) : item.kind === "page" ? (
+                    <Compass className="h-3.5 w-3.5 text-[#A77D53]" />
                   ) : (
                     <FileText className="h-3.5 w-3.5 text-amber-700" />
                   )}

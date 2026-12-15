@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   ContactShadows,
@@ -23,6 +23,16 @@ import {
   useWorldStore,
   type IslandId,
 } from "@/engine/archipelago/useWorldStore";
+import {
+  ISLAND_CENTERS,
+  computeCameraTarget,
+} from "@/engine/archipelago/cameraMachine";
+import {
+  ENVIRONMENT_PRESETS,
+  QUALITY_CONFIGS,
+  type EnvironmentPresetId,
+} from "@/engine/archipelago/environmentPresets";
+import { NaturalIslandScenery } from "@/engine/archipelago/NaturalIslandScenery";
 import { IsometricProjectCluster } from "@/engine/archipelago/IsometricProjectCluster";
 import { useMusicStore } from "@/store/useMusicStore";
 import { growthStages } from "@/data/growth";
@@ -39,14 +49,11 @@ export interface ArchipelagoPostSummary {
   content: string;
 }
 
-const ISLAND_CENTERS: Record<Exclude<IslandId, "world">, [number, number, number]> = {
-  hub: [0, 0, 0],
-  portfolio: [12.5, 0, -12.5],
-  library: [-11.5, 0, -11.5],
-  growth: [-11.5, 0, 11.5],
-};
-
-const HUB_TECH_TILES: { label: string; color: string; pos: [number, number, number] }[] = [
+const HUB_TECH_TILES: {
+  label: string;
+  color: string;
+  pos: [number, number, number];
+}[] = [
   { label: "Java", color: "#B45309", pos: [-2.4, 0.22, -1.7] },
   { label: "Spring", color: "#15803D", pos: [-0.8, 0.22, -2.5] },
   { label: "Python", color: "#1D4ED8", pos: [0.9, 0.22, -2.5] },
@@ -61,10 +68,12 @@ function TransitBridge({
   from,
   to,
   color,
+  reducedMotion,
 }: {
   from: [number, number, number];
   to: [number, number, number];
   color: string;
+  reducedMotion: boolean;
 }) {
   const beadRef = useRef<THREE.Mesh>(null);
   const { start, mid, end, curve } = useMemo(() => {
@@ -87,7 +96,7 @@ function TransitBridge({
 
   useFrame(({ clock }) => {
     if (!beadRef.current) return;
-    const t = (clock.getElapsedTime() * 0.22) % 1;
+    const t = reducedMotion ? 0.5 : (clock.getElapsedTime() * 0.22) % 1;
     curve.getPoint(t, beadRef.current.position);
   });
 
@@ -112,23 +121,31 @@ function TransitBridge({
 }
 
 /** 3D Vinyl Turntable on Hub Island — spins while music is playing, click to toggle */
-function VinylTurntable({ isFocused }: { isFocused: boolean }) {
+function VinylTurntable({
+  isFocused,
+  reducedMotion,
+}: {
+  isFocused: boolean;
+  reducedMotion: boolean;
+}) {
   const discRef = useRef<THREE.Group>(null);
   const armRef = useRef<THREE.Group>(null);
   const isPlaying = useMusicStore((s) => s.isPlaying);
   const toggle = useMusicStore((s) => s.toggle);
 
   useFrame((_, delta) => {
-    if (discRef.current && isPlaying) {
+    if (discRef.current && isPlaying && !reducedMotion) {
       discRef.current.rotation.y -= delta * 2.2;
     }
     if (armRef.current) {
       const target = isPlaying ? -0.42 : 0;
-      armRef.current.rotation.y = THREE.MathUtils.lerp(
-        armRef.current.rotation.y,
-        target,
-        Math.min(1, delta * 4)
-      );
+      armRef.current.rotation.y = reducedMotion
+        ? target
+        : THREE.MathUtils.lerp(
+            armRef.current.rotation.y,
+            target,
+            Math.min(1, delta * 4)
+          );
     }
   });
 
@@ -142,35 +159,36 @@ function VinylTurntable({ isFocused }: { isFocused: boolean }) {
       onPointerOver={() => (document.body.style.cursor = "pointer")}
       onPointerOut={() => (document.body.style.cursor = "auto")}
     >
-      {/* Plinth */}
-      <RoundedBox args={[1.2, 0.18, 1.0]} radius={0.05} smoothness={4} position={[0, 0.09, 0]} castShadow>
+      <RoundedBox
+        args={[1.2, 0.18, 1.0]}
+        radius={0.05}
+        smoothness={4}
+        position={[0, 0.09, 0]}
+        castShadow
+      >
         <meshStandardMaterial color="#FFFFFF" roughness={0.24} metalness={0.05} />
       </RoundedBox>
       <RoundedBox args={[1.08, 0.03, 0.88]} radius={0.03} position={[0, 0.19, 0]}>
         <meshStandardMaterial color="#E7E2D8" roughness={0.5} />
       </RoundedBox>
-      {/* Spinning vinyl disc */}
       <group ref={discRef} position={[-0.12, 0.22, 0]}>
         <mesh castShadow>
           <cylinderGeometry args={[0.38, 0.38, 0.03, 40]} />
           <meshStandardMaterial color="#1C1917" roughness={0.35} metalness={0.2} />
         </mesh>
-        {/* groove ring highlight */}
         <mesh position={[0, 0.017, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[0.24, 0.26, 40]} />
           <meshBasicMaterial color="#44403C" />
         </mesh>
-        {/* center label with off-center marker to make rotation visible */}
         <mesh position={[0, 0.018, 0]}>
           <cylinderGeometry args={[0.12, 0.12, 0.01, 28]} />
-          <meshStandardMaterial color="#15803D" roughness={0.4} />
+          <meshStandardMaterial color="#263C32" roughness={0.4} />
         </mesh>
         <mesh position={[0.07, 0.025, 0]}>
           <boxGeometry args={[0.05, 0.005, 0.02]} />
-          <meshBasicMaterial color="#F7F6F1" />
+          <meshBasicMaterial color="#F3F1E9" />
         </mesh>
       </group>
-      {/* Tonearm */}
       <group ref={armRef} position={[0.42, 0.24, -0.3]}>
         <mesh>
           <cylinderGeometry args={[0.05, 0.05, 0.06, 16]} />
@@ -205,19 +223,20 @@ function GrowthPathIsland({
   isWorldOverview,
   isFocused,
   activeStageId,
+  reducedMotion,
   onSelectIsland,
   onSelectStage,
 }: {
   isWorldOverview: boolean;
   isFocused: boolean;
   activeStageId: string | null;
+  reducedMotion: boolean;
   onSelectIsland: () => void;
   onSelectStage: (id: string) => void;
 }) {
   const flagRef = useRef<THREE.Group>(null);
   const total = growthStages.length;
 
-  // Steps ascend along the screen-right axis u = (0.707, 0, -0.707)
   const steps = useMemo(
     () =>
       growthStages.map((stage, idx) => {
@@ -226,7 +245,11 @@ function GrowthPathIsland({
         return {
           stage,
           h,
-          pos: [spread * 0.707, h / 2, -spread * 0.707] as [number, number, number],
+          pos: [spread * 0.707, h / 2, -spread * 0.707] as [
+            number,
+            number,
+            number,
+          ],
         };
       }),
     [total]
@@ -234,15 +257,15 @@ function GrowthPathIsland({
 
   const pathPoints = useMemo(
     () =>
-      steps.map(
-        (s) => new THREE.Vector3(s.pos[0], s.h + 0.04, s.pos[2])
-      ),
+      steps.map((s) => new THREE.Vector3(s.pos[0], s.h + 0.04, s.pos[2])),
     [steps]
   );
 
   useFrame(({ clock }) => {
     if (flagRef.current) {
-      flagRef.current.rotation.y = Math.sin(clock.getElapsedTime() * 1.6) * 0.25;
+      flagRef.current.rotation.y = reducedMotion
+        ? 0.1
+        : Math.sin(clock.getElapsedTime() * 1.6) * 0.25;
     }
   });
 
@@ -264,10 +287,9 @@ function GrowthPathIsland({
         <meshStandardMaterial color="#FFFFFF" roughness={0.35} />
       </RoundedBox>
       <RoundedBox args={[9.4, 0.06, 9.4]} radius={0.02} position={[0, 0.01, 0]}>
-        <meshStandardMaterial color="#F5F3EE" roughness={0.45} />
+        <meshStandardMaterial color="#F3F1E9" roughness={0.48} />
       </RoundedBox>
 
-      {/* Dashed ascending path connecting step tops */}
       {pathPoints.slice(0, -1).map((p, i) => (
         <QuadraticBezierLine
           key={i}
@@ -300,10 +322,20 @@ function GrowthPathIsland({
             onPointerOver={() => (document.body.style.cursor = "pointer")}
             onPointerOut={() => (document.body.style.cursor = "auto")}
           >
-            <RoundedBox args={[1.5, h, 1.5]} radius={0.08} smoothness={4} castShadow receiveShadow>
+            <RoundedBox
+              args={[1.5, h, 1.5]}
+              radius={0.08}
+              smoothness={4}
+              castShadow
+              receiveShadow
+            >
               <meshStandardMaterial color="#FFFFFF" roughness={0.22} metalness={0.05} />
             </RoundedBox>
-            <RoundedBox args={[1.3, 0.06, 1.3]} radius={0.04} position={[0, h / 2 + 0.02, 0]}>
+            <RoundedBox
+              args={[1.3, 0.06, 1.3]}
+              radius={0.04}
+              position={[0, h / 2 + 0.02, 0]}
+            >
               <meshStandardMaterial
                 color={stage.color}
                 roughness={0.32}
@@ -337,16 +369,18 @@ function GrowthPathIsland({
         );
       })}
 
-      {/* Waving flag on the latest (current) step */}
       {last && (
-        <group ref={flagRef} position={[last.pos[0] + 0.45, last.h + 0.02, last.pos[2] - 0.45]}>
+        <group
+          ref={flagRef}
+          position={[last.pos[0] + 0.45, last.h + 0.02, last.pos[2] - 0.45]}
+        >
           <mesh position={[0, 0.45, 0]}>
             <cylinderGeometry args={[0.025, 0.025, 0.9, 10]} />
             <meshStandardMaterial color="#78716C" roughness={0.3} metalness={0.4} />
           </mesh>
           <mesh position={[0.18, 0.75, 0]}>
             <boxGeometry args={[0.34, 0.22, 0.02]} />
-            <meshStandardMaterial color="#15803D" roughness={0.4} />
+            <meshStandardMaterial color="#263C32" roughness={0.4} />
           </mesh>
         </group>
       )}
@@ -359,10 +393,10 @@ function GrowthPathIsland({
               e.stopPropagation();
               onSelectIsland();
             }}
-            className="whitespace-nowrap rounded-2xl border border-[#E5E2DA] bg-white/95 px-4 py-2.5 text-left shadow-md backdrop-blur transition hover:-translate-y-0.5 hover:border-stone-400 hover:shadow-lg"
+            className="whitespace-nowrap rounded-2xl border border-[#D9D0BB] bg-white/95 px-4 py-2.5 text-left shadow-md backdrop-blur transition hover:-translate-y-0.5 hover:border-stone-400 hover:shadow-lg"
           >
             <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-stone-500" />
+              <span className="h-2 w-2 rounded-full bg-[#A77D53]" />
               <span className="text-xs font-extrabold text-stone-900">成长之路</span>
             </div>
             <div className="mt-0.5 text-[11px] text-stone-500">
@@ -379,17 +413,20 @@ function GrowthPathIsland({
 function DeveloperHubIsland({
   isWorldOverview,
   isFocused,
+  emissiveBoost,
+  reducedMotion,
   onSelect,
   onOpenResume,
 }: {
   isWorldOverview: boolean;
   isFocused: boolean;
+  emissiveBoost: number;
+  reducedMotion: boolean;
   onSelect: () => void;
   onOpenResume: () => void;
 }) {
   return (
     <group position={ISLAND_CENTERS.hub}>
-      {/* Two-tier stepped ceramic plaza */}
       <RoundedBox
         args={[7.8, 0.36, 7.8]}
         radius={0.16}
@@ -409,7 +446,7 @@ function DeveloperHubIsland({
         position={[0, 0.01, 0]}
         receiveShadow
       >
-        <meshStandardMaterial color="#F7F6F1" roughness={0.45} />
+        <meshStandardMaterial color="#F3F1E9" roughness={0.45} />
       </RoundedBox>
 
       {/* Center Sculpted Minimalist Developer Workstation */}
@@ -421,47 +458,45 @@ function DeveloperHubIsland({
           onSelect();
         }}
       >
-        {/* Desk plinth */}
         <RoundedBox args={[2.3, 0.14, 1.3]} radius={0.05} position={[0, 0.52, 0]} castShadow>
-          <meshStandardMaterial color="#FFFFFF" roughness={0.25} />
+          <meshStandardMaterial color="#D9D0BB" roughness={0.42} />
         </RoundedBox>
-        {/* Desk legs */}
         {[-0.95, 0.95].map((x) => (
           <RoundedBox key={x} args={[0.1, 0.5, 1.05]} radius={0.03} position={[x, 0.25, 0]} castShadow>
-            <meshStandardMaterial color="#E7E5DF" roughness={0.35} />
+            <meshStandardMaterial color="#A77D53" roughness={0.55} />
           </RoundedBox>
         ))}
-        {/* Ultrawide Monitor */}
         <RoundedBox args={[1.55, 0.78, 0.1]} radius={0.04} position={[0, 1.05, -0.2]} castShadow>
-          <meshStandardMaterial color="#1C1917" roughness={0.3} metalness={0.12} />
+          <meshStandardMaterial color="#202622" roughness={0.3} metalness={0.12} />
         </RoundedBox>
         <RoundedBox args={[1.42, 0.66, 0.02]} radius={0.02} position={[0, 1.05, -0.14]}>
-          <meshStandardMaterial color="#064E3B" roughness={0.25} />
+          <meshStandardMaterial
+            color="#064E3B"
+            emissive="#065F46"
+            emissiveIntensity={0.25 + emissiveBoost * 0.6}
+            roughness={0.25}
+          />
         </RoundedBox>
-        {/* Code lines glowing softly on monitor */}
         {[1.22, 1.1, 0.98, 0.86].map((y, idx) => (
           <mesh key={idx} position={[-0.22 + idx * 0.06, y, -0.12]}>
             <boxGeometry args={[0.72 - idx * 0.08, 0.045, 0.01]} />
             <meshBasicMaterial color={idx === 1 ? "#6EE7B7" : "#34D399"} />
           </mesh>
         ))}
-        {/* Monitor Stand */}
         <mesh position={[0, 0.68, -0.22]}>
           <boxGeometry args={[0.18, 0.24, 0.08]} />
           <meshStandardMaterial color="#D6D3CD" roughness={0.3} />
         </mesh>
-        {/* Minimalist Plant Pot on Desk */}
         <mesh position={[0.88, 0.7, 0.15]} castShadow>
           <cylinderGeometry args={[0.14, 0.11, 0.22, 14]} />
-          <meshStandardMaterial color="#D97706" roughness={0.45} />
+          <meshStandardMaterial color="#A77D53" roughness={0.55} />
         </mesh>
         <mesh position={[0.88, 0.9, 0.15]} castShadow>
           <dodecahedronGeometry args={[0.19, 0]} />
-          <meshStandardMaterial color="#15803D" roughness={0.4} />
+          <meshStandardMaterial color="#263C32" roughness={0.55} />
         </mesh>
       </group>
 
-      {/* 8 Sculpted 3D Tech Stack Ceramic Tiles */}
       {HUB_TECH_TILES.map((t) => (
         <group key={t.label} position={t.pos}>
           <RoundedBox args={[0.96, 0.26, 0.96]} radius={0.07} smoothness={4} castShadow>
@@ -480,7 +515,6 @@ function DeveloperHubIsland({
         </group>
       ))}
 
-      {/* Front Resume Archive Pedestal */}
       <group
         position={[-1.15, 0.16, 2.75]}
         onClick={(e) => {
@@ -489,7 +523,7 @@ function DeveloperHubIsland({
         }}
       >
         <RoundedBox args={[1.4, 0.2, 0.9]} radius={0.06} castShadow>
-          <meshStandardMaterial color="#1C1917" roughness={0.3} />
+          <meshStandardMaterial color="#202622" roughness={0.3} />
         </RoundedBox>
         {isFocused && (
           <Html center position={[0, 0.42, 0]} zIndexRange={[18, 0]}>
@@ -499,7 +533,7 @@ function DeveloperHubIsland({
                 e.stopPropagation();
                 onOpenResume();
               }}
-              className="whitespace-nowrap rounded-full bg-stone-900 px-3 py-1 text-[11px] font-semibold text-white shadow-md transition hover:bg-emerald-800"
+              className="whitespace-nowrap rounded-full bg-[#263C32] px-3 py-1 text-[11px] font-semibold text-white shadow-md transition hover:bg-stone-900"
             >
               📄 打开全栈简历 PDF
             </button>
@@ -507,9 +541,8 @@ function DeveloperHubIsland({
         )}
       </group>
 
-      <VinylTurntable isFocused={isFocused} />
+      <VinylTurntable isFocused={isFocused} reducedMotion={reducedMotion} />
 
-      {/* World Overview Center Landmark Pill */}
       {isWorldOverview && (
         <Html center position={[0, 2.35, 0]} zIndexRange={[22, 0]}>
           <button
@@ -518,10 +551,10 @@ function DeveloperHubIsland({
               e.stopPropagation();
               onSelect();
             }}
-            className="whitespace-nowrap rounded-2xl border border-stone-300 bg-white/95 px-4 py-2.5 text-left shadow-md backdrop-blur transition hover:-translate-y-0.5 hover:shadow-lg"
+            className="whitespace-nowrap rounded-2xl border border-[#D9D0BB] bg-white/95 px-4 py-2.5 text-left shadow-md backdrop-blur transition hover:-translate-y-0.5 hover:shadow-lg"
           >
             <div className="flex items-center gap-2">
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-700 text-[10px] font-bold text-white">
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#263C32] text-[10px] font-bold text-white">
                 LS
               </span>
               <span className="text-xs font-extrabold text-stone-900">
@@ -556,7 +589,7 @@ function EngineeringLibraryIsland({
   onOpenPost: (slug: string) => void;
   onOpenResume: () => void;
 }) {
-  const bookColors = ["#15803D", "#2563EB", "#B45309"];
+  const bookColors = ["#263C32", "#2563EB", "#A77D53"];
 
   return (
     <group position={ISLAND_CENTERS.library}>
@@ -574,10 +607,9 @@ function EngineeringLibraryIsland({
         <meshStandardMaterial color="#FFFFFF" roughness={0.35} />
       </RoundedBox>
       <RoundedBox args={[9.4, 0.06, 9.4]} radius={0.02} position={[0, 0.01, 0]}>
-        <meshStandardMaterial color="#FAF7F0" roughness={0.45} />
+        <meshStandardMaterial color="#F3F1E9" roughness={0.45} />
       </RoundedBox>
 
-      {/* 3 Sculpted 3D Upright Book Volumes spread along screen-right axis u=(0.707,0,-0.707) */}
       {posts.slice(0, 3).map((post, idx) => {
         const spread = (idx - 1) * 2.95;
         const bx = spread * 0.707;
@@ -594,11 +626,9 @@ function EngineeringLibraryIsland({
               onOpenPost(post.slug);
             }}
           >
-            {/* Porcelain pedestal */}
             <RoundedBox args={[1.45, 0.14, 1.1]} radius={0.05} position={[0, 0, 0]} castShadow>
               <meshStandardMaterial color="#FFFFFF" roughness={0.25} />
             </RoundedBox>
-            {/* Book cover & pages */}
             <RoundedBox args={[0.92, 1.35, 0.28]} radius={0.04} position={[0, 0.75, 0]} castShadow>
               <meshStandardMaterial color={col} roughness={0.32} />
             </RoundedBox>
@@ -634,7 +664,6 @@ function EngineeringLibraryIsland({
         );
       })}
 
-      {/* Resume Archive Stand */}
       {isFocused && (
         <Html center position={[0, 0.65, 2.25]} zIndexRange={[18, 0]}>
           <button
@@ -658,10 +687,10 @@ function EngineeringLibraryIsland({
               e.stopPropagation();
               onSelectIsland();
             }}
-            className="whitespace-nowrap rounded-2xl border border-[#E5E2DA] bg-white/95 px-4 py-2.5 text-left shadow-md backdrop-blur transition hover:-translate-y-0.5 hover:border-stone-400 hover:shadow-lg"
+            className="whitespace-nowrap rounded-2xl border border-[#D9D0BB] bg-white/95 px-4 py-2.5 text-left shadow-md backdrop-blur transition hover:-translate-y-0.5 hover:border-stone-400 hover:shadow-lg"
           >
             <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-amber-600" />
+              <span className="h-2 w-2 rounded-full bg-[#A77D53]" />
               <span className="text-xs font-extrabold text-stone-900">
                 工程文献馆 &amp; 简历档案
               </span>
@@ -676,94 +705,226 @@ function EngineeringLibraryIsland({
   );
 }
 
-/** Smooth Cinematic Orthographic Camera Fly-To Controller */
+/** Smooth Environment Lighting & Fog Rig (Dawn / Day / Sunset / Night) */
+function DynamicEnvironmentRig({
+  presetId,
+  qualityTier,
+  reducedMotion,
+}: {
+  presetId: EnvironmentPresetId;
+  qualityTier: "high" | "medium" | "low";
+  reducedMotion: boolean;
+}) {
+  const preset = ENVIRONMENT_PRESETS[presetId];
+  const quality = QUALITY_CONFIGS[qualityTier];
+
+  const bgRef = useRef<THREE.Color>(null);
+  const fogRef = useRef<THREE.Fog>(null);
+  const ambientRef = useRef<THREE.AmbientLight>(null);
+  const dirRef = useRef<THREE.DirectionalLight>(null);
+  const fillRef = useRef<THREE.DirectionalLight>(null);
+
+  const desiredBg = useMemo(() => new THREE.Color(preset.background), [preset.background]);
+  const desiredFog = useMemo(() => new THREE.Color(preset.fogColor), [preset.fogColor]);
+  const desiredAmb = useMemo(() => new THREE.Color(preset.ambientColor), [preset.ambientColor]);
+  const desiredDirColor = useMemo(
+    () => new THREE.Color(preset.directionalColor),
+    [preset.directionalColor]
+  );
+  const desiredFillColor = useMemo(() => new THREE.Color(preset.fillColor), [preset.fillColor]);
+  const desiredDirPos = useMemo(
+    () => new THREE.Vector3(...preset.directionalPosition),
+    [preset.directionalPosition]
+  );
+
+  useFrame((_, delta) => {
+    const step = reducedMotion ? 1 : Math.min(1, delta * 3.5);
+    if (bgRef.current) bgRef.current.lerp(desiredBg, step);
+    if (fogRef.current) {
+      fogRef.current.color.lerp(desiredFog, step);
+      fogRef.current.near = THREE.MathUtils.lerp(fogRef.current.near, preset.fogNear, step);
+      fogRef.current.far = THREE.MathUtils.lerp(fogRef.current.far, preset.fogFar, step);
+    }
+    if (ambientRef.current) {
+      ambientRef.current.color.lerp(desiredAmb, step);
+      ambientRef.current.intensity = THREE.MathUtils.lerp(
+        ambientRef.current.intensity,
+        preset.ambientIntensity,
+        step
+      );
+    }
+    if (dirRef.current) {
+      dirRef.current.color.lerp(desiredDirColor, step);
+      dirRef.current.intensity = THREE.MathUtils.lerp(
+        dirRef.current.intensity,
+        preset.directionalIntensity,
+        step
+      );
+      dirRef.current.position.lerp(desiredDirPos, step);
+    }
+    if (fillRef.current) {
+      fillRef.current.color.lerp(desiredFillColor, step);
+      fillRef.current.intensity = THREE.MathUtils.lerp(
+        fillRef.current.intensity,
+        preset.fillIntensity,
+        step
+      );
+    }
+  });
+
+  return (
+    <>
+      <color ref={bgRef} attach="background" args={[preset.background]} />
+      <fog
+        ref={fogRef}
+        attach="fog"
+        args={[preset.fogColor, preset.fogNear, preset.fogFar]}
+      />
+
+      {quality.envResolution > 0 && (
+        <Environment resolution={quality.envResolution} frames={1} key={preset.id}>
+          <Lightformer
+            form="rect"
+            intensity={preset.isDarkScene ? 0.65 : 1.5}
+            position={[0, 12, 0]}
+            rotation={[Math.PI / 2, 0, 0]}
+            scale={[24, 24, 1]}
+            color={preset.lightformers[0]}
+          />
+          <Lightformer
+            form="rect"
+            intensity={preset.isDarkScene ? 0.85 : 0.9}
+            position={[16, 6, 12]}
+            rotation={[0, -Math.PI / 4, 0]}
+            scale={[14, 8, 1]}
+            color={preset.lightformers[1]}
+          />
+          <Lightformer
+            form="rect"
+            intensity={0.7}
+            position={[-14, 6, -12]}
+            rotation={[0, Math.PI / 4, 0]}
+            scale={[14, 8, 1]}
+            color={preset.lightformers[2]}
+          />
+        </Environment>
+      )}
+
+      <ambientLight
+        ref={ambientRef}
+        color={preset.ambientColor}
+        intensity={preset.ambientIntensity}
+      />
+      <directionalLight
+        ref={dirRef}
+        position={preset.directionalPosition}
+        color={preset.directionalColor}
+        intensity={preset.directionalIntensity}
+        castShadow={quality.shadows}
+        shadow-mapSize-width={quality.shadowMapSize}
+        shadow-mapSize-height={quality.shadowMapSize}
+      />
+      <directionalLight
+        ref={fillRef}
+        position={[-16, 12, -16]}
+        color={preset.fillColor}
+        intensity={preset.fillIntensity}
+      />
+    </>
+  );
+}
+
+/** Single Centralized Camera Controller — enforces user priority & state machine */
 function ArchipelagoCameraRig() {
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const { camera, size } = useThree();
+
   const activeIsland = useWorldStore((s) => s.activeIsland);
   const activeProjectSlug = useWorldStore((s) => s.activeProjectSlug);
+  const cameraMode = useWorldStore((s) => s.cameraMode);
+  const cameraRequestId = useWorldStore((s) => s.cameraRequestId);
+  const reducedMotion = useWorldStore((s) => s.reducedMotion);
+  const skipIntro = useWorldStore((s) => s.skipIntro);
+  const completeIntro = useWorldStore((s) => s.completeIntro);
+  const setCameraMode = useWorldStore((s) => s.setCameraMode);
+
   const expandedMacroId = useArchStore((s) => s.expandedMacroId);
 
+  const isAutoTransitioningRef = useRef(true);
+  const userHasTakenOverRef = useRef(false);
+
   const { targetVec, targetZoom } = useMemo(() => {
-    const w = size.width;
-    const h = size.height;
-
-    if (activeIsland === "world") {
-      const z = Math.min(w / 54, h / 25);
-      return {
-        targetVec: new THREE.Vector3(0.5, 0, -2.5),
-        targetZoom: Math.max(15, Math.min(29, z)),
-      };
-    }
-
-    if (activeIsland === "growth") {
-      const [cx, , cz] = ISLAND_CENTERS.growth;
-      const z = Math.min(w / 19, h / 14);
-      // Nudge toward screen-up so the bottom timeline card never covers the stairs
-      return {
-        targetVec: new THREE.Vector3(cx + 1.3, 0.6, cz + 1.3),
-        targetZoom: Math.max(36, Math.min(60, z)),
-      };
-    }
-
-    if (activeIsland === "hub") {
-      const z = Math.min(w / 14, h / 10.5);
-      return {
-        targetVec: new THREE.Vector3(0, 0.3, 0),
-        targetZoom: Math.max(46, Math.min(82, z)),
-      };
-    }
-
-    if (activeIsland === "library") {
-      const [cx, , cz] = ISLAND_CENTERS.library;
-      const z = Math.min(w / 15.5, h / 11);
-      return {
-        targetVec: new THREE.Vector3(cx, 0.5, cz),
-        targetZoom: Math.max(42, Math.min(72, z)),
-      };
-    }
-
-    // Focused on the unified Portfolio Exhibition Island (active project's 5-diamond C4 architecture)
-    const center = ISLAND_CENTERS.portfolio;
-    const spec = portfolioProjectMap[activeProjectSlug].spec;
-    let tx = center[0];
-    let ty = 0.25;
-    let tz = center[2];
-
-    if (expandedMacroId) {
-      const mod = spec.macroModules.find((m) => m.id === expandedMacroId);
-      if (mod) {
-        tx = center[0] + mod.position[0] * 0.55 - 0.5;
-        ty = 0.55;
-        tz = center[2] + mod.position[2] * 0.55 - 0.5;
-      }
-    }
-
-    // Account for right sidebar width on desktop: shift target along +screenRight (+x, -z)
-    // so the 5-diamond island sits dead-center in the visible left canvas with zero sidebar overlap!
-    const availW = w >= 1024 ? w - 360 : w;
-    if (w >= 1024 && !expandedMacroId) {
-      tx += 2.25;
-      tz -= 2.25;
-    }
-    const z = Math.min(availW / 20.5, h / 14.8);
+    const computed = computeCameraTarget({
+      activeIsland,
+      activeProjectSlug,
+      expandedMacroId,
+      cameraMode,
+      width: size.width,
+      height: size.height,
+    });
     return {
-      targetVec: new THREE.Vector3(tx, ty, tz),
-      targetZoom: Math.max(24, Math.min(48, z)),
+      targetVec: new THREE.Vector3(...computed.target),
+      targetZoom: computed.zoom,
     };
-  }, [activeIsland, activeProjectSlug, expandedMacroId, size.width, size.height]);
+  }, [
+    activeIsland,
+    activeProjectSlug,
+    expandedMacroId,
+    cameraMode,
+    size.width,
+    size.height,
+  ]);
+
+  // Trigger camera transition when explicit program request or macro drill-down occurs
+  useEffect(() => {
+    userHasTakenOverRef.current = false;
+    isAutoTransitioningRef.current = true;
+  }, [cameraRequestId, expandedMacroId, activeIsland, activeProjectSlug]);
+
+  // Auto-advance intro -> overview after 2.4s (unless reducedMotion or user interacted)
+  useEffect(() => {
+    if (cameraMode !== "intro") return;
+    if (reducedMotion) {
+      completeIntro();
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      completeIntro();
+    }, 2200);
+    return () => window.clearTimeout(timer);
+  }, [cameraMode, reducedMotion, completeIntro]);
 
   useFrame((_, delta) => {
-    const step = Math.min(1, delta * 4.8);
-    if (controlsRef.current) {
-      controlsRef.current.target.lerp(targetVec, step);
+    if (!controlsRef.current) return;
+
+    if (!isAutoTransitioningRef.current || userHasTakenOverRef.current) {
       controlsRef.current.update();
+      return;
     }
+
+    const step = reducedMotion ? 1 : Math.min(1, delta * 4.8);
+    controlsRef.current.target.lerp(targetVec, step);
+    controlsRef.current.update();
+
+    let zoomDone = true;
     if (camera instanceof THREE.OrthographicCamera) {
-      const nextZoom = THREE.MathUtils.lerp(camera.zoom, targetZoom, step);
+      const nextZoom = reducedMotion
+        ? targetZoom
+        : THREE.MathUtils.lerp(camera.zoom, targetZoom, step);
       if (Math.abs(nextZoom - camera.zoom) > 0.01) {
         camera.zoom = nextZoom;
         camera.updateProjectionMatrix();
+        zoomDone = Math.abs(targetZoom - nextZoom) < 0.05;
+      }
+    }
+
+    const dist = controlsRef.current.target.distanceTo(targetVec);
+    if (dist < 0.03 && zoomDone) {
+      controlsRef.current.target.copy(targetVec);
+      controlsRef.current.update();
+      isAutoTransitioningRef.current = false;
+      if (cameraMode === "return") {
+        setCameraMode("overview");
       }
     }
   });
@@ -778,7 +939,14 @@ function ArchipelagoCameraRig() {
       maxPolarAngle={Math.PI / 2.15}
       minPolarAngle={0.35}
       dampingFactor={0.08}
-      enableDamping
+      enableDamping={!reducedMotion}
+      onStart={() => {
+        userHasTakenOverRef.current = true;
+        isAutoTransitioningRef.current = false;
+        if (cameraMode === "intro") {
+          skipIntro();
+        }
+      }}
     />
   );
 }
@@ -793,94 +961,103 @@ export default function ArchipelagoCanvas({
     activeProjectSlug,
     activePostSlug,
     activeGrowthStage,
+    environmentPreset,
+    qualityTier,
+    reducedMotion,
     flyToIsland,
     selectProject,
     openBlogPost,
     setResumeDrawerOpen,
     setGrowthStage,
+    reportSceneError,
   } = useWorldStore();
 
   const isWorld = activeIsland === "world";
   const activeProject = portfolioProjectMap[activeProjectSlug];
+  const preset = ENVIRONMENT_PRESETS[environmentPreset];
+  const quality = QUALITY_CONFIGS[qualityTier];
 
   return (
-    <div className="h-full w-full bg-[#F6F5F0]">
+    <div
+      className="h-full w-full transition-colors duration-500"
+      style={{ backgroundColor: preset.background }}
+    >
       <Canvas
         orthographic
-        shadows
-        dpr={[1, 2]}
+        shadows={quality.shadows}
+        dpr={quality.dpr}
         camera={{ position: [28, 23.5, 28], zoom: 22, near: -120, far: 240 }}
+        onCreated={({ gl }) => {
+          const canvasEl = gl.domElement;
+          const handleContextLost = (e: Event) => {
+            e.preventDefault();
+            reportSceneError("WebGL 上下文意外中断");
+          };
+          canvasEl.addEventListener("webglcontextlost", handleContextLost, false);
+        }}
       >
-        <color attach="background" args={["#F6F5F0"]} />
-
-        {/* 100% Offline Procedural Studio HDRI Reflections */}
-        <Environment resolution={256} frames={1}>
-          <Lightformer
-            form="rect"
-            intensity={1.6}
-            position={[0, 12, 0]}
-            rotation={[Math.PI / 2, 0, 0]}
-            scale={[24, 24, 1]}
-            color="#FFFFFF"
-          />
-          <Lightformer
-            form="rect"
-            intensity={0.9}
-            position={[16, 6, 12]}
-            rotation={[0, -Math.PI / 4, 0]}
-            scale={[14, 8, 1]}
-            color="#FFF8EB"
-          />
-          <Lightformer
-            form="rect"
-            intensity={0.7}
-            position={[-14, 6, -12]}
-            rotation={[0, Math.PI / 4, 0]}
-            scale={[14, 8, 1]}
-            color="#EFF6FF"
-          />
-        </Environment>
-
-        <ambientLight intensity={0.75} />
-        <directionalLight
-          position={[18, 28, 20]}
-          intensity={0.95}
-          castShadow
-          shadow-mapSize-width={1024}
-          shadow-mapSize-height={1024}
+        <DynamicEnvironmentRig
+          presetId={environmentPreset}
+          qualityTier={qualityTier}
+          reducedMotion={reducedMotion}
         />
 
         {/* Subtle Architectural Drafting Sea Grid */}
         <Grid
-          position={[0, -0.42, 0]}
-          args={[90, 90]}
+          position={[0, -0.55, 0]}
+          args={[96, 96]}
           cellSize={2}
           cellThickness={0.45}
-          cellColor="#EAE7DF"
+          cellColor={preset.gridCellColor}
           sectionSize={8}
           sectionThickness={0.85}
-          sectionColor="#DDD9CE"
+          sectionColor={preset.gridSectionColor}
           fadeDistance={75}
           fadeStrength={1.2}
         />
 
-        <ContactShadows
-          position={[0, -0.39, 0]}
-          opacity={0.16}
-          scale={56}
-          blur={2.4}
-          far={8}
+        {quality.contactShadows && (
+          <ContactShadows
+            position={[0, -0.39, 0]}
+            opacity={preset.isDarkScene ? 0.35 : 0.16}
+            scale={56}
+            blur={2.4}
+            far={8}
+          />
+        )}
+
+        <NaturalIslandScenery
+          presetId={environmentPreset}
+          qualityTier={qualityTier}
+          reducedMotion={reducedMotion}
         />
 
         {/* Inter-Island Data Transit Bridges */}
-        <TransitBridge from={ISLAND_CENTERS.hub} to={ISLAND_CENTERS.portfolio} color={activeProject.accent} />
-        <TransitBridge from={ISLAND_CENTERS.hub} to={ISLAND_CENTERS.library} color="#D97706" />
-        <TransitBridge from={ISLAND_CENTERS.hub} to={ISLAND_CENTERS.growth} color="#78716C" />
+        <TransitBridge
+          from={ISLAND_CENTERS.hub}
+          to={ISLAND_CENTERS.portfolio}
+          color={activeProject.accent}
+          reducedMotion={reducedMotion}
+        />
+        <TransitBridge
+          from={ISLAND_CENTERS.hub}
+          to={ISLAND_CENTERS.library}
+          color="#A77D53"
+          reducedMotion={reducedMotion}
+        />
+        <TransitBridge
+          from={ISLAND_CENTERS.hub}
+          to={ISLAND_CENTERS.growth}
+          color="#8C9B88"
+          reducedMotion={reducedMotion}
+        />
 
         {/* Island 1: Center Developer Hub */}
         <DeveloperHubIsland
           isWorldOverview={isWorld}
           isFocused={activeIsland === "hub"}
+          emissiveBoost={preset.emissiveBoost}
+          reducedMotion={reducedMotion}
           onSelect={() => flyToIsland("hub")}
           onOpenResume={() => setResumeDrawerOpen(true)}
         />
@@ -898,6 +1075,8 @@ export default function ArchipelagoCanvas({
           onSelectIsland={() => flyToIsland("portfolio")}
           projects={portfolioProjects}
           onSelectProject={(slug) => selectProject(slug, true)}
+          reducedMotion={reducedMotion}
+          isDarkScene={preset.isDarkScene}
         />
 
         {/* Island 3: West Growth Path */}
@@ -905,6 +1084,7 @@ export default function ArchipelagoCanvas({
           isWorldOverview={isWorld}
           isFocused={activeIsland === "growth"}
           activeStageId={activeGrowthStage}
+          reducedMotion={reducedMotion}
           onSelectIsland={() => flyToIsland("growth")}
           onSelectStage={(id) => setGrowthStage(id)}
         />

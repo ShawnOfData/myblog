@@ -17,13 +17,22 @@ function ShowcaseInteractiveContent() {
     <div className="mx-auto max-w-[1260px] px-4 py-5 sm:px-6 sm:py-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1 text-xs text-stone-500 hover:text-stone-900"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            返回概览
-          </Link>
+          <div className="flex items-center gap-3 text-xs text-stone-500">
+            <Link
+              href="/projects"
+              className="inline-flex items-center gap-1 hover:text-stone-900"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              返回项目中心
+            </Link>
+            <span>｜</span>
+            <Link
+              href="/projects/veteran-platform"
+              className="hover:text-[#263C32]"
+            >
+              切换：退役士兵高并发平台 →
+            </Link>
+          </div>
           <h1 className="mt-1 text-xl font-extrabold tracking-tight text-stone-900 sm:text-2xl">
             {mlTutorArchSpec.title}
           </h1>

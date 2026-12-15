@@ -4,13 +4,17 @@ import {
   architectureRegistry,
   type ProjectSlug,
 } from "@/data/architectures";
+import {
+  canTransitionCamera,
+  type CameraMode,
+  type IslandId,
+} from "@/engine/archipelago/cameraMachine";
+import type {
+  EnvironmentPresetId,
+  QualityTier,
+} from "@/engine/archipelago/environmentPresets";
 
-export type IslandId =
-  | "world"
-  | "hub"
-  | "portfolio"
-  | "growth"
-  | "library";
+export type { IslandId, CameraMode };
 
 interface WorldState {
   activeIsland: IslandId;
@@ -19,6 +23,14 @@ interface WorldState {
   resumeDrawerOpen: boolean;
   hoveredIsland: IslandId | null;
   activeGrowthStage: string | null;
+
+  cameraMode: CameraMode;
+  cameraRequestId: number;
+  environmentPreset: EnvironmentPresetId;
+  qualityTier: QualityTier;
+  reducedMotion: boolean;
+  sceneFallback2D: boolean;
+  sceneError: string | null;
 
   flyToIsland: (island: IslandId) => void;
   selectProject: (slug: ProjectSlug, flyToPortfolio?: boolean) => void;
@@ -31,9 +43,20 @@ interface WorldState {
     nodeId: string,
     scenarioId?: string
   ) => void;
+
+  skipIntro: () => void;
+  completeIntro: () => void;
+  setCameraMode: (mode: CameraMode) => void;
+  returnToOverview: () => void;
+  setEnvironmentPreset: (preset: EnvironmentPresetId) => void;
+  setQualityTier: (tier: QualityTier) => void;
+  setReducedMotion: (reduced: boolean) => void;
+  setSceneFallback2D: (fallback: boolean) => void;
+  reportSceneError: (message: string | null) => void;
+  handleEscape: () => void;
 }
 
-export const useWorldStore = create<WorldState>((set) => ({
+export const useWorldStore = create<WorldState>((set, get) => ({
   activeIsland: "world",
   activeProjectSlug: "ml-tutor",
   activePostSlug: null,
@@ -41,15 +64,40 @@ export const useWorldStore = create<WorldState>((set) => ({
   hoveredIsland: null,
   activeGrowthStage: null,
 
+  cameraMode: "intro",
+  cameraRequestId: 0,
+  environmentPreset: "day",
+  qualityTier: "high",
+  reducedMotion: false,
+  sceneFallback2D: false,
+  sceneError: null,
+
   setGrowthStage: (stageId) =>
-    set({ activeGrowthStage: stageId, activeIsland: "growth" }),
+    set((state) => ({
+      activeGrowthStage: stageId,
+      activeIsland: "growth",
+      cameraMode: "focus",
+      cameraRequestId: state.cameraRequestId + 1,
+    })),
 
   flyToIsland: (island) => {
     useArchStore.getState().resetOverview();
-    set({
-      activeIsland: island,
-      activePostSlug: null,
-      resumeDrawerOpen: false,
+    set((state) => {
+      const nextMode: CameraMode =
+        island === "world"
+          ? state.activeIsland === "world"
+            ? "overview"
+            : "return"
+          : "focus";
+      return {
+        activeIsland: island,
+        activePostSlug: null,
+        resumeDrawerOpen: false,
+        cameraMode: canTransitionCamera(state.cameraMode, nextMode)
+          ? nextMode
+          : "overview",
+        cameraRequestId: state.cameraRequestId + 1,
+      };
     });
   },
 
@@ -60,21 +108,33 @@ export const useWorldStore = create<WorldState>((set) => ({
       activeIsland: flyToPortfolio ? "portfolio" : state.activeIsland,
       activePostSlug: null,
       resumeDrawerOpen: false,
+      cameraMode: flyToPortfolio ? "focus" : state.cameraMode,
+      cameraRequestId: flyToPortfolio
+        ? state.cameraRequestId + 1
+        : state.cameraRequestId,
     }));
   },
 
   openBlogPost: (slug) =>
-    set({
+    set((state) => ({
       activeIsland: "library",
       activePostSlug: slug,
       resumeDrawerOpen: false,
-    }),
+      cameraMode: slug ? "content" : "focus",
+      cameraRequestId: state.cameraRequestId + 1,
+    })),
 
   setResumeDrawerOpen: (open) =>
-    set({
+    set((state) => ({
       resumeDrawerOpen: open,
       activePostSlug: null,
-    }),
+      cameraMode: open
+        ? "content"
+        : state.activeIsland === "world"
+          ? "overview"
+          : "focus",
+      cameraRequestId: state.cameraRequestId + 1,
+    })),
 
   setHoveredIsland: (island) => set({ hoveredIsland: island }),
 
@@ -84,11 +144,103 @@ export const useWorldStore = create<WorldState>((set) => ({
     if (spec) {
       useArchStore.getState().applyDeepLink(spec, nodeId, scenarioId ?? null);
     }
-    set({
+    set((state) => ({
       activeIsland: "portfolio",
       activeProjectSlug: projectSlug,
       activePostSlug: null,
       resumeDrawerOpen: false,
-    });
+      cameraMode: "focus",
+      cameraRequestId: state.cameraRequestId + 1,
+    }));
+  },
+
+  skipIntro: () =>
+    set((state) => {
+      if (state.cameraMode !== "intro") return state;
+      return {
+        cameraMode: "overview",
+        cameraRequestId: state.cameraRequestId + 1,
+      };
+    }),
+
+  completeIntro: () =>
+    set((state) => {
+      if (state.cameraMode !== "intro") return state;
+      return { cameraMode: "overview" };
+    }),
+
+  setCameraMode: (mode) =>
+    set((state) => {
+      if (!canTransitionCamera(state.cameraMode, mode)) return state;
+      return { cameraMode: mode };
+    }),
+
+  returnToOverview: () => {
+    useArchStore.getState().resetOverview();
+    set((state) => ({
+      activeIsland: "world",
+      activePostSlug: null,
+      resumeDrawerOpen: false,
+      cameraMode: state.activeIsland === "world" ? "overview" : "return",
+      cameraRequestId: state.cameraRequestId + 1,
+    }));
+  },
+
+  setEnvironmentPreset: (preset) => set({ environmentPreset: preset }),
+
+  setQualityTier: (tier) => set({ qualityTier: tier }),
+
+  setReducedMotion: (reduced) =>
+    set((state) => ({
+      reducedMotion: reduced,
+      cameraMode:
+        reduced && state.cameraMode === "intro"
+          ? "overview"
+          : state.cameraMode,
+    })),
+
+  setSceneFallback2D: (fallback) =>
+    set((state) => ({
+      sceneFallback2D: fallback,
+      sceneError: fallback ? state.sceneError : null,
+      cameraMode: fallback ? "error" : "overview",
+      cameraRequestId: state.cameraRequestId + 1,
+    })),
+
+  reportSceneError: (message) =>
+    set({
+      sceneError: message,
+      sceneFallback2D: Boolean(message),
+      cameraMode: message ? "error" : "overview",
+    }),
+
+  handleEscape: () => {
+    const state = get();
+    if (state.resumeDrawerOpen) {
+      state.setResumeDrawerOpen(false);
+      return;
+    }
+    if (state.activePostSlug) {
+      state.openBlogPost(null);
+      return;
+    }
+    const archState = useArchStore.getState();
+    if (
+      state.activeIsland === "portfolio" &&
+      (archState.expandedMacroId !== null ||
+        archState.activeScenarioId !== null ||
+        archState.activeInsightId !== null)
+    ) {
+      archState.resetOverview();
+      set((s) => ({ cameraRequestId: s.cameraRequestId + 1 }));
+      return;
+    }
+    if (state.activeIsland !== "world") {
+      state.returnToOverview();
+      return;
+    }
+    if (state.cameraMode === "intro") {
+      state.skipIntro();
+    }
   },
 }));

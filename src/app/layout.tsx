@@ -22,7 +22,7 @@ export default function RootLayout({
 
   return (
     <html lang="zh-CN">
-      <body className="bg-[#F6F5F0] text-stone-900">
+      <body className="bg-[#F3F1E9] text-[#202622]">
         <LayoutShell posts={posts}>{children}</LayoutShell>
       </body>
     </html>

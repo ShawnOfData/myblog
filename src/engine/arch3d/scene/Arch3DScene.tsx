@@ -520,6 +520,12 @@ function ComperDiamondZone({
     []
   );
 
+  useEffect(() => {
+    return () => {
+      zoneGeom.dispose();
+    };
+  }, [zoneGeom]);
+
   useFrame((_, delta) => {
     if (!pedestalRef.current) return;
     const targetY = isHovered || isExpanded ? 0.13 : isStepActive ? 0.07 : 0.02;

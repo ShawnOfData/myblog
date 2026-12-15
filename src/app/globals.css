@@ -2,17 +2,56 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --color-forest: #263C32;
+  --color-sandstone: #D9D0BB;
+  --color-mist: #F3F1E9;
+  --color-moss: #8C9B88;
+  --color-wood: #A77D53;
+  --color-graphite: #202622;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
-    background-color: #f7f6f2;
-    color: #1c1917;
+    background-color: var(--color-mist);
+    color: var(--color-graphite);
   }
 
   body {
-    background-color: #f7f6f2;
-    color: #1c1917;
-    @apply antialiased selection:bg-emerald-700 selection:text-white;
+    background-color: var(--color-mist);
+    color: var(--color-graphite);
+    @apply antialiased selection:bg-[#263C32] selection:text-white;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-forest);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .eq-bar {
+    animation: none !important;
+    transform: scaleY(0.65);
+  }
+}
+
+@media print {
+  header,
+  nav,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background-color: #ffffff !important;
+    color: #000000 !important;
   }
 }
 

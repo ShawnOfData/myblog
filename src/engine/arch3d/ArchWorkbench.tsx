@@ -104,10 +104,11 @@ export default function ArchWorkbench({
   const [showQAForMacro, setShowQAForMacro] = useState<string | null>(null);
 
   useEffect(() => {
+    resetOverview();
     if (initialNode || initialScenario) {
       applyDeepLink(spec, initialNode, initialScenario);
     }
-  }, [spec, initialNode, initialScenario, applyDeepLink]);
+  }, [spec, initialNode, initialScenario, applyDeepLink, resetOverview]);
 
   useEffect(() => {
     if (!isPlaying || !activeScenarioId) return;
@@ -475,7 +476,7 @@ export default function ArchWorkbench({
               <div className="flex items-center justify-between py-1 font-bold text-stone-900">
                 <span className="inline-flex items-center gap-1.5">
                   <ChevronDown className="h-3.5 w-3.5 text-stone-400" />
-                  机器学习智能助教系统
+                  {spec.title}
                 </span>
                 <span className="h-2 w-2 rounded-full bg-emerald-600" />
               </div>

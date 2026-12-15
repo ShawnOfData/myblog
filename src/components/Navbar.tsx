@@ -10,10 +10,13 @@ import CommandSearchModal, {
 } from "@/components/CommandSearchModal";
 
 const navLinks = [
-  { href: "/", label: "概览" },
-  { href: "/projects/ml-tutor", label: "架构看板" },
-  { href: "/blog", label: "工程博客" },
-  { href: "/resume", label: "简历中心" },
+  { href: "/", label: "群岛" },
+  { href: "/about", label: "关于" },
+  { href: "/projects", label: "项目" },
+  { href: "/skills", label: "技能" },
+  { href: "/blog", label: "博客" },
+  { href: "/resume", label: "简历" },
+  { href: "/contact", label: "联系" },
 ];
 
 export default function Navbar({
@@ -26,20 +29,20 @@ export default function Navbar({
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-[#E6E4DD] bg-[#F7F6F2]/95 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-[#D9D0BB]/70 bg-[#F3F1E9]/95 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-[1260px] items-center justify-between gap-3 px-4 sm:px-6">
           {/* Left Brand + Minimalist Nav */}
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center gap-3">
             <Link
               href="/"
-              className="flex items-center gap-2 text-sm font-bold tracking-tight text-stone-900"
+              className="flex shrink-0 items-center gap-2 text-sm font-bold tracking-tight text-[#202622]"
             >
               <svg
                 width="22"
                 height="22"
                 viewBox="0 0 24 24"
                 fill="none"
-                className="text-stone-900"
+                className="text-[#263C32]"
               >
                 <path
                   d="M12 2.5L19.5 6.8V15.4L12 19.7L4.5 15.4V6.8L12 2.5Z"
@@ -54,15 +57,15 @@ export default function Navbar({
                 />
               </svg>
               <span className="text-[15px] font-extrabold tracking-tight">
-                liushuo
+                shawn
               </span>
             </Link>
 
-            <span className="hidden rounded-lg border border-[#E5E2DA] bg-white px-2.5 py-1 text-xs font-medium text-stone-600 md:inline-flex">
+            <span className="hidden shrink-0 rounded-lg border border-[#D9D0BB] bg-white px-2.5 py-1 text-xs font-medium text-stone-600 lg:inline-flex">
               全栈开发工程师
             </span>
 
-            <nav className="ml-1 flex items-center gap-1 text-xs sm:text-[13px]">
+            <nav className="ml-1 flex items-center gap-1 overflow-x-auto text-xs sm:text-[13px]">
               {navLinks.map((link) => {
                 const isActive =
                   link.href === "/"
@@ -72,10 +75,10 @@ export default function Navbar({
                   <Link
                     key={link.href}
                     href={link.href}
-                    className={`rounded-lg px-3 py-1.5 font-medium transition ${
+                    className={`shrink-0 rounded-lg px-2.5 py-1.5 font-medium transition sm:px-3 ${
                       isActive
-                        ? "bg-[#EAE6DD] font-semibold text-stone-900"
-                        : "text-stone-600 hover:bg-[#EFECE6]/70 hover:text-stone-900"
+                        ? "bg-[#263C32] font-semibold text-white"
+                        : "text-stone-600 hover:bg-[#E7E2D4]/70 hover:text-[#202622]"
                     }`}
                   >
                     {link.label}
@@ -86,17 +89,17 @@ export default function Navbar({
           </div>
 
           {/* Right: ⌘K Search + Avatar */}
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2.5">
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              className="hidden items-center justify-between gap-6 rounded-lg border border-[#E5E2DA] bg-[#EFECE6]/65 px-3 py-1.5 text-xs text-stone-500 transition hover:border-stone-300 hover:bg-white sm:inline-flex"
+              className="hidden items-center justify-between gap-5 rounded-lg border border-[#D9D0BB] bg-white/80 px-3 py-1.5 text-xs text-stone-500 transition hover:border-stone-400 hover:bg-white md:inline-flex"
             >
               <span className="inline-flex items-center gap-1.5">
                 <Search className="h-3.5 w-3.5 text-stone-400" />
                 搜索模块与文章
               </span>
-              <kbd className="rounded bg-white/80 px-1.5 py-0.5 font-mono text-[10px] text-stone-400">
+              <kbd className="rounded bg-[#F3F1E9] px-1.5 py-0.5 font-mono text-[10px] text-stone-500">
                 ⌘K
               </kbd>
             </button>
@@ -104,7 +107,7 @@ export default function Navbar({
             <Link
               href="/resume"
               title="查看简历"
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#15803D] text-xs font-bold text-white shadow-xs transition hover:bg-[#166534]"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#263C32] text-xs font-bold text-white shadow-xs transition hover:bg-[#1a2b23]"
             >
               LS
             </Link>

@@ -10,6 +10,16 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      colors: {
+        island: {
+          forest: "#263C32",
+          sandstone: "#D9D0BB",
+          mist: "#F3F1E9",
+          moss: "#8C9B88",
+          wood: "#A77D53",
+          graphite: "#202622",
+        },
+      },
       fontFamily: {
         sans: [
           "Inter",
